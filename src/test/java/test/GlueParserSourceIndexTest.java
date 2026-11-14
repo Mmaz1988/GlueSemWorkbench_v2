@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 // Reproduces (and now guards against a regression of)
 // xleplusglue/docs/bug_reports/liger_rule_mc_indices_leak_into_meaning.md against
@@ -160,5 +162,53 @@ class GlueParserSourceIndexTest {
                 "[f5] (\\V.(\\x.(\\e.(V@e + ([],[arg1(e,x)]))))) : ((a4_v -o f4_t) -o (f10_e -o (a4_v -o f4_t))) || noscope");
         assertEquals("(\\V.(\\x.(\\e.(V@e + ([],[arg1(e,x)])))))", entry.getSem().toString());
         assertEquals(null, entry.getSourceIndex());
+    }
+
+    // Prolog-path MCs (LiGER's extractMCsFromFs, in-built semantics): no label at all, and the
+    // meaning side is a lambda term that itself starts with '['. The label is optional, so these
+    // parse as they stand; the lambda term was once misread as a label, leaving an empty meaning.
+
+    private final GlueParser lambdaParser = new GlueParser(true);
+
+    @Test
+    void testUnlabelledLambdaMcKeepsItsMeaning() throws ParserInputException {
+        MeaningConstructor entry = lambdaParser.parseMeaningConstructor("[/x_e.book(x)] : (3_e -o 3_t)");
+        assertNull(entry.getSourceIndex());
+        assertEquals("book", entry.getSem().toString().replaceAll(".*\\.([a-z]+)\\(.*", "$1"));
+    }
+
+    @Test
+    void testUnlabelledQuantifierMcParses() throws ParserInputException {
+        MeaningConstructor entry = lambdaParser.parseMeaningConstructor(
+                "[/R_<e,t>.[/S_<e,t>.a(R,S)]] : AF15_t.((3_e -o 3_t) -o ((8_e -o F15_t) -o F15_t))");
+        assertNull(entry.getSourceIndex());
+        assertFalse(entry.getSem().toString().isEmpty());
+    }
+
+    @Test
+    void testUnlabelledConstantMcParses() throws ParserInputException {
+        MeaningConstructor entry = lambdaParser.parseMeaningConstructor("Kim : 4_e");
+        assertNull(entry.getSourceIndex());
+        assertEquals("Kim", entry.getSem().toString());
+    }
+
+    @Test
+    void testLabelledLambdaMcStripsTheLabel() throws ParserInputException {
+        MeaningConstructor entry = lambdaParser.parseMeaningConstructor("[2] [/x_e.book(x)] : (3_e -o 3_t)");
+        assertEquals(2, entry.getSourceIndex());
+        assertFalse(entry.getSem().toString().startsWith("[2]"));
+    }
+
+    @Test
+    void testUnlabelledPremiseSetParses() throws ParserInputException {
+        assertEquals(4, lambdaParser.parseMeaningConstructorString(
+                "{\nKim : 4_e\n[/R_<e,t>.[/S_<e,t>.a(R,S)]] : AF15_t.((3_e -o 3_t) -o ((8_e -o F15_t) -o F15_t))\n"
+                        + "[/x_e.[/y_e.see(x,y)]] : (4_e -o (8_e -o 0_t))\n[/x_e.book(x)] : (3_e -o 3_t)\n}")
+                .lexicalEntries.values().stream().mapToInt(java.util.List::size).sum());
+    }
+
+    @Test
+    void testUnparsableMeaningSideIsAnInputError() {
+        assertThrows(ParserInputException.class, () -> lambdaParser.parseMeaningConstructor(" : (3_e -o 3_t)"));
     }
 }

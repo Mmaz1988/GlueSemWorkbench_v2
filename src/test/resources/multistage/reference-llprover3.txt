@@ -24,7 +24,7 @@ a_t : b(c1(c(c3(c2(a)))))
 == 9
 e_t : end(b(c(a)))
 == 10
-11_t : ]]([λx_e.]([λx1_e.]([λz_e.(z)])(x1)])(x)])([λy_e.(y)])
+11_t : [/P_<e,t>.[/Q_<e,t>.Ex_e[P(x)&Q(x)]]]([λx_e.[/P_<e,t>.[/x_e.(big(x)&P(x))]]([λx1_e.[/P_<e,t>.[/x_e.(black(x)&P(x))]]([λz_e.[/x_e.dog(x)](z)])(x1)])(x)])([λy_e.[/x_e.appear(x)](y)])
 == 11
 v_t : m1(m2(a([λx_e.black([λy2_e.big([λx2_e.dog(x2)])(y2)])(x)])([λy_e.every([λz_e.bubl([λx3_e.fubl([λz2_e.cat(z2)])(x3)])(z)])([λx1_e.some([λy1_e.bubl([λz3_e.fubl([λy3_e.cat(y3)])(z3)])(y1)])([λz1_e.arg3(arg2(arg1(v(e))(y))(x1))(z1)])])])))
 v_t : m1(m2(a([λx_e.black([λy2_e.big([λx2_e.dog(x2)])(y2)])(x)])([λy_e.every([λz_e.fubl([λz2_e.bubl([λx3_e.cat(x3)])(z2)])(z)])([λx1_e.some([λy1_e.bubl([λz3_e.fubl([λy3_e.cat(y3)])(z3)])(y1)])([λz1_e.arg3(arg2(arg1(v(e))(y))(x1))(z1)])])])))

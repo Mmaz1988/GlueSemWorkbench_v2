@@ -42,7 +42,11 @@ public class GlueParser {
     public static final MeaningRepresentation emptyMeaning = new MeaningRepresentation("<empty>");
     // TODO add semantic parser here
     private final static Logger LOGGER = Logger.getLogger(GlueParser.class.getName());
-    private static final Pattern SOURCE_INDEX_PREFIX = Pattern.compile("^\\s*\\[([^\\]]+)\\]\\s*(.*)$");
+    // The source label in front of a meaning constructor is optional: "[3] ..." (numeric, from the
+    // grammar) or "[g14] ..." (a node id, from LiGER rules). A label is a single word (letters,
+    // digits, '_', '-'), so a meaning side that itself starts with a bracket, like the lambda term
+    // "[/x_e.book(x)] : ...", is never taken for one.
+    private static final Pattern SOURCE_INDEX_PREFIX = Pattern.compile("^\\s*\\[([\\w-]+)\\]\\s*(.*)$");
 
     static {
         utilities.ConsoleLogging.attachConsole(LOGGER);
@@ -70,7 +74,8 @@ public class GlueParser {
     public MeaningConstructor parseMeaningConstructor(String mc, String stage) throws ParserInputException {
         Integer sourceIndex = null;
         Matcher sourceIndexMatcher = SOURCE_INDEX_PREFIX.matcher(mc.trim());
-        if (sourceIndexMatcher.matches()) {
+        // "[x] : ..." has no meaning side once "[x]" is stripped: then the bracket is the meaning.
+        if (sourceIndexMatcher.matches() && !sourceIndexMatcher.group(2).trim().startsWith(":")) {
             String sourceLabel = sourceIndexMatcher.group(1).trim();
             mc = sourceIndexMatcher.group(2).trim();
             if (sourceLabel.matches("\\d+")) {
@@ -157,6 +162,10 @@ public class GlueParser {
 
 
 
+        if (mcList[0].trim().isEmpty()) {
+            throw new ParserInputException("Error parsing formula '" + mc + "': the meaning side is empty.");
+        }
+
         MeaningConstructor entry = new MeaningConstructor(sourceIndex);
         LLTerm glue = llparser.callParser(glueString.trim());
         SemanticRepresentation sem = null;
@@ -168,6 +177,10 @@ public class GlueParser {
         {
            sem = semParser.parse(mcList[0].trim());
 
+        }
+        if (sem == null) {
+            throw new ParserInputException("Error parsing formula '" + mc + "': the meaning side '"
+                    + mcList[0].trim() + "' could not be parsed.");
         }
 
         if (sourceIndex != null && sem != null) {
