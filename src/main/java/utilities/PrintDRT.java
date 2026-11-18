@@ -20,6 +20,14 @@ public class PrintDRT {
     }
 
 
+    private static String stderrNote(CharSequence stderr) {
+        String text = stderr == null ? "" : stderr.toString().trim();
+        return text.isEmpty() ? "" : ": " + text;
+    }
+
+    /** The solutions as Prolog DRSs, one per solution, "####"-separated. Fails, with Prolog's
+     *  own error, when Prolog cannot render them: an unrendered solution must never stand in
+     *  for its DRS (inference reads it as the reading and finds no DRS in it). */
     public static List<String> printDRT(List<String> solutions, Boolean resolveDrs) {
         LOGGER.info("Pretty printing DRT structures ...");
         List<String> drtSolutions = new ArrayList<>();
@@ -81,6 +89,10 @@ public class PrintDRT {
         try {
             LOGGER.info("Executing Prolog to pretty print DRT...");
             Process process = processBuilder.start();
+            // No input: a Prolog error then ends the run instead of opening the interactive
+            // debugger, which waited for an answer until the timeout below killed it and the
+            // error itself was lost.
+            process.getOutputStream().close();
 
             Thread stdoutThread = new Thread(() -> {
                 try (BufferedReader reader = new BufferedReader(
@@ -136,6 +148,8 @@ public class PrintDRT {
                 LOGGER.warning("Prolog process timed out. Killing it...");
                 process.destroyForcibly();
                 process.waitFor(3, TimeUnit.SECONDS); // Give it time to terminate
+                throw new IllegalStateException("Prolog did not finish rendering the DRS within 5 s"
+                        + stderrNote(errorOutput));
             } catch (InterruptedException | ExecutionException e) {
                 Thread.currentThread().interrupt();
                 process.destroyForcibly();
@@ -172,6 +186,9 @@ public class PrintDRT {
                 } else {
                     LOGGER.warning("DRT output file does not exist or is empty.");
                 }
+            }
+            if (drtSolutions.isEmpty()) {
+                throw new IllegalStateException("Prolog rendered no DRS" + stderrNote(errorOutput));
             }
 
             return drtSolutions;

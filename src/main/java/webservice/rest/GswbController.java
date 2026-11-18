@@ -1454,10 +1454,14 @@ public class GswbController {
                 .filter(part -> !part.isEmpty())
                 .collect(Collectors.toList());
 
-        if (rendered.size() == formatted.solutionIndexToObject.keySet().size()) {
-            for (Integer idx : formatted.solutionIndexToObject.keySet().stream().sorted().toList()) {
-                formatted.solutionIndexToObject.get(idx).solutionString = rendered.get(idx);
-            }
+        // One DRS per solution, or none at all: keeping the unrendered solution terms made a
+        // reading of a `solution(N, app(...))` term nothing downstream can read.
+        if (rendered.size() != formatted.solutionIndexToObject.size()) {
+            throw new IllegalStateException("Prolog rendered " + rendered.size() + " DRS(s) for "
+                    + formatted.solutionIndexToObject.size() + " solution(s)");
+        }
+        for (Integer idx : formatted.solutionIndexToObject.keySet().stream().sorted().toList()) {
+            formatted.solutionIndexToObject.get(idx).solutionString = rendered.get(idx);
         }
     }
 
