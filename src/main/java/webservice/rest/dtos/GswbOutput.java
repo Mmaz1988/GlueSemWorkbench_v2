@@ -15,6 +15,9 @@ public class GswbOutput {
     public List<GswbDiscriminant> discriminants;
     /** Milliseconds this deduction took (/deduce, or one /gswb_batch_proof item). */
     public Long elapsedMs;
+    /** Set when the deduction failed: one line saying what failed, for the user. The details
+     *  are in GSWB's log. A failed deduction has no solutions. */
+    public String failure;
 
     public GswbOutput() {}
 

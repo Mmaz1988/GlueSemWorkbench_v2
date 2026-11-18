@@ -144,7 +144,17 @@ public class GswbController {
     private SingleRunResult deduceOne(GswbRequest request, RunContext ctx, GlueParser gp,
                                       boolean batchMode, boolean includeDerivation) throws Exception {
         long started = System.currentTimeMillis();
-        SingleRunResult run = deduceOneQuietly(request, ctx, gp, batchMode, includeDerivation);
+        SingleRunResult run;
+        try {
+            run = deduceOneQuietly(request, ctx, gp, batchMode, includeDerivation);
+        } catch (Exception e) {
+            // The sentence fails, not the request: a batch goes on with the next one, and the
+            // caller gets one line saying what failed instead of an empty 500.
+            LOGGER.log(java.util.logging.Level.WARNING, "Deduction failed for " + describeInput(request), e);
+            GswbOutput failed = new GswbOutput(new ArrayList<>(), "", null, new ArrayList<>());
+            failed.failure = oneLine(e);
+            run = new SingleRunResult(failed, 0, 0);
+        }
         long elapsedMs = System.currentTimeMillis() - started;
         if (run.output != null) {
             run.output.elapsedMs = elapsedMs;
@@ -156,6 +166,16 @@ public class GswbController {
                 + origins + " syntactic origin(s), " + run.countSolutions + " solution(s), "
                 + discriminants + " discriminant(s), " + elapsedMs + " ms");
         return run;
+    }
+
+    /** An exception as one line for the user: its message's first line, else its type. */
+    static String oneLine(Throwable e) {
+        String message = e.getMessage();
+        String first = message == null ? "" : message.strip().lines().findFirst().orElse("").strip();
+        if (first.isEmpty()) {
+            first = e.getClass().getSimpleName();
+        }
+        return first.length() > 200 ? first.substring(0, 197) + "..." : first;
     }
 
     /** The sentence(s) a deduction is about, for its log line: the structure's text, quoted;

@@ -22,7 +22,8 @@ public class PrintDRT {
 
     private static String stderrNote(CharSequence stderr) {
         String text = stderr == null ? "" : stderr.toString().trim();
-        return text.isEmpty() ? "" : ": " + text;
+        // On lines of its own: the first line says what failed, the rest is Prolog's detail.
+        return text.isEmpty() ? "" : System.lineSeparator() + text;
     }
 
     /** The solutions as Prolog DRSs, one per solution, "####"-separated. Fails, with Prolog's
@@ -141,7 +142,8 @@ public class PrintDRT {
                 if (exitCode != 0) {
                     LOGGER.warning("Prolog exited with code " + exitCode);
                     LOGGER.warning("stderr:\n" + errorOutput);
-                    throw new RuntimeException("Prolog failed:\n" + errorOutput);
+                    throw new IllegalStateException("Prolog could not render the DRS (exit " + exitCode + ")"
+                            + stderrNote(errorOutput));
                 }
 
             } catch (TimeoutException e) {
