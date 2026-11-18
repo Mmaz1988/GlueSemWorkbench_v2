@@ -42,8 +42,6 @@ import java.util.stream.Collectors;
 public class GswbController {
 
     @Autowired
-    private GswbService gswbService;
-    @Autowired
     private GswbRedisSessionService gswbRedisSessionService;
     private final static Logger LOGGER = Logger.getLogger(GswbController.class.getName());
     private final RestTemplate restTemplate = new RestTemplate();

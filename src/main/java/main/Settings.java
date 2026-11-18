@@ -26,7 +26,6 @@ package main;/*
 
 public class Settings {
 
-
  //Outputnodes
     public static final int PLAIN = 0;
     public static final int PROLOG = 1;
@@ -53,17 +52,13 @@ public class Settings {
     private boolean debugging = false;
     private boolean partial = false;
     private boolean glueOnly = false;
-    private boolean multipleEntries;
-    private boolean outputFile;
     private boolean parseSemantics = false;
     private boolean solutionOnly = false;
-    private boolean testExpression = false;
     private boolean visualize = false;
     private boolean allowRelaxedGraph = true;
     private int proverType = HEPPLE;
 
     private int naturalDeductionOutput = NDFULL;
-
 
     private String explanation = "";
     private boolean explainFail = false;
@@ -83,7 +78,6 @@ public class Settings {
 
     private Integer maxSolutions = 100000;
 
-    private Integer maxMsBeforeCalculatingDummy = 180000;
 
     public Settings() {
     }
@@ -97,7 +91,6 @@ public class Settings {
         this.glueOnly = false;
         this.parseSemantics = false;
         this.solutionOnly = false;
-        this.testExpression = false;
         this.proverType = HEPPLE;
         this.explainFail = false;
         this.onlyMeaningSide = false;
@@ -144,22 +137,6 @@ public class Settings {
         glueOnly = this.glueOnly;
     }
 
-    public boolean isMultipleEntries() {
-        return this.multipleEntries;
-    }
-
-    public void setMultipleEntries(boolean multipleEntries) {
-        this.multipleEntries = multipleEntries;
-    }
-
-    public boolean isOutputFile() {
-        return this.outputFile;
-    }
-
-    public void setOutputFile(boolean outputFile) {
-        this.outputFile = outputFile;
-    }
-
     public boolean isParseSemantics() {
         return this.parseSemantics;
     }
@@ -168,21 +145,12 @@ public class Settings {
         this.parseSemantics = parseSemantics;
     }
 
-
     public Boolean getSolutionOnly() {
         return this.solutionOnly;
     }
 
     public void setSolutionOnly(Boolean solutionOnly) {
         this.solutionOnly = solutionOnly;
-    }
-
-    public Boolean getTestExpression() {
-        return this.testExpression;
-    }
-
-    public void setTestExpression(Boolean testExpression) {
-        this.testExpression = testExpression;
     }
 
     public int getProverType() {
@@ -314,14 +282,6 @@ public class Settings {
 
     public void setMaxSolutions(Integer maxSolutions) {
         this.maxSolutions = maxSolutions;
-    }
-
-    public Integer getMaxMsBeforeCalculatingDummy() {
-        return maxMsBeforeCalculatingDummy;
-    }
-
-    public void setMaxMsBeforeCalculatingDummy(Integer maxMsBeforeCalculatingDummy) {
-        this.maxMsBeforeCalculatingDummy = maxMsBeforeCalculatingDummy;
     }
 
     public boolean isResolveDrs() {
