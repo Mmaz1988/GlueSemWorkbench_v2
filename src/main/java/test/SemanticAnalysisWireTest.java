@@ -30,6 +30,15 @@ class SemanticAnalysisWireTest {
             + "[5] (\\e.([],[arrive(e)])) : (g4_v -o g4_t)\n"
             + "}";
 
+    /** "Kim arrived" with Prolog-DRT (Boxer) meanings, as a Prolog-DRT grammar writes them: the
+     *  LFGxDRT notation above is not Prolog, and its rendering fails (it used to pass on the
+     *  unrendered solution term as the reading). */
+    private static final String KIM_ARRIVED_PROLOG = "{\n"
+            + "[1] lam(P,lam(Q,merge(merge(drs([X],[]),app(P,X)),app(Q,X)))) : ((f2_e -o f2_t) -o ((f2_e -o f3_t) -o f3_t))\n"
+            + "[2] lam(X,drs([],[pred(kim,X)])) : (f2_e -o f2_t)\n"
+            + "[3] lam(X,drs([],[pred(arrive,X)])) : (f2_e -o f3_t)\n"
+            + "}";
+
     private static final int LFGXDRT = 5;
     private static final int PROLOG_DRT = 4;
 
@@ -38,7 +47,8 @@ class SemanticAnalysisWireTest {
         preferences.outputstyle = outputstyle;
         preferences.betaReduce = true;
         preferences.resolveDrs = true;
-        return new GswbController().glueDeduce(new GswbRequest(KIM_ARRIVED, preferences));
+        String premises = outputstyle == PROLOG_DRT ? KIM_ARRIVED_PROLOG : KIM_ARRIVED;
+        return new GswbController().glueDeduce(new GswbRequest(premises, preferences));
     }
 
     private static void assertNoFlatReading(GswbSolution solution) {
@@ -77,6 +87,7 @@ class SemanticAnalysisWireTest {
             assertEquals("prolog-drt", analysis.semType);
             assertNull(analysis.svg, "svg");
             assertFalse(analysis.prologRender == null || analysis.prologRender.isBlank(), "prologRender");
+            assertTrue(analysis.prologRender.startsWith("drs("), analysis.prologRender);
         }
     }
 
