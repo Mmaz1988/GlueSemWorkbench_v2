@@ -625,7 +625,6 @@ public class GswbController {
         return readings;
     }
 
-
     /** The reading without post-processing: every p-box in situ, every pronoun unbound (N3). */
     private static Reading defaultReading(DRS drs) {
         Map<String, String> siteOf = drs.sites();
@@ -789,94 +788,46 @@ public class GswbController {
     @CrossOrigin
     @PostMapping(value = "/merge_sequence_semantics", produces = "application/json", consumes = "application/json")
     public GswbSolution mergeSequenceSemantics(@RequestBody GswbSequenceMergeRequest request) throws Exception {
-        if (request != null && request.parts != null && !request.parts.isEmpty()) {
-            List<SemanticExpression> expressions = new ArrayList<>();
-            for (GswbSemanticMergePart part : request.parts) {
-                if (part == null || (part.graph == null && (part.semantic == null || part.semantic.isBlank()))) {
-                    throw new IllegalArgumentException("Every sequence part requires a semantic graph or semantic text");
-                }
-                if (part.graph == null && part.sourceIndexOffset != 0) {
-                    throw new IllegalArgumentException("A sequence part with a sourceIndexOffset requires its"
-                            + " semantic graph: the semantic text carries no source indices to move");
-                }
-                SemanticExpression expression = part.graph != null
-                        ? DrsGraphParser.parse(withSourceIndexOffset(part.graph, part.sourceIndexOffset))
-                        : new DrsParser().parse(part.semantic).expression;
-                expressions.add(expression);
-                LOGGER.fine("Sequence part reconstructed: source=" + expression.getSourceIndex()
-                        + ", representation=" + (part.graph != null ? "graph" : "semantic")
-                        + ", expression=" + expression);
-            }
-
-            SemanticExpression merged = DrsSequenceMerger.merge(expressions);
-            SemanticExpression resolvedExpression = merged.resolveMerges();
-            if (!(resolvedExpression instanceof DRS resolved)) {
-                throw new IllegalStateException("Sequence merge did not resolve to a DRS");
-            }
-            SemanticExpression displayExpression = mergeForDisplay(expressions, request.resolveDrs);
-            LOGGER.fine("Sequence display expression: resolveEach=" + request.resolveDrs
-                    + ", expression=" + displayExpression);
-
-            String parentId = request.parentSolutionId == null || request.parentSolutionId.isBlank()
-                    ? "sequence" : request.parentSolutionId;
-            GswbSemanticMergePart lastPart = request.parts.get(request.parts.size() - 1);
-            GswbSolution output = new GswbSolution();
-            output.id = compositeSemanticId(request.parts, parentId);
-            output.sourceIndex = merged.getSourceIndex();
-            output.solutionKey = request.solutionKey != null
-                    ? request.solutionKey : lastPart.syntacticOrigin;
-            output.mcSetId = request.mcSetId != null ? request.mcSetId : lastPart.mcSetId;
-            output.proofId = lastPart.proofId;
-            output.semanticAnalysis = mergedAnalysis(output, displayExpression, resolved);
-            output.synSemMapping.put(compositeSyntaxId(request.parts), List.of(output.id));
-            return output;
+        if (request == null || request.parts == null || request.parts.isEmpty()) {
+            throw new IllegalArgumentException("A sequence merge needs its ordered semantic parts");
         }
-        if (request == null || request.graphs == null || request.graphs.isEmpty()
-                || request.graphs.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("At least one canonical semantic graph is required");
-        }
-
-        LOGGER.info("Sequence merge received: graphs=" + request.graphs.size()
-                + ", semantics=" + (request.semantics == null ? 0 : request.semantics.size()));
         List<SemanticExpression> expressions = new ArrayList<>();
-        for (LinkedHashMap<String, Object> graph : request.graphs) {
-            SemanticExpression expression = DrsGraphParser.parse(graph);
+        for (GswbSemanticMergePart part : request.parts) {
+            if (part == null || (part.graph == null && (part.semantic == null || part.semantic.isBlank()))) {
+                throw new IllegalArgumentException("Every sequence part requires a semantic graph or semantic text");
+            }
+            if (part.graph == null && part.sourceIndexOffset != 0) {
+                throw new IllegalArgumentException("A sequence part with a sourceIndexOffset requires its"
+                        + " semantic graph: the semantic text carries no source indices to move");
+            }
+            SemanticExpression expression = part.graph != null
+                    ? DrsGraphParser.parse(withSourceIndexOffset(part.graph, part.sourceIndexOffset))
+                    : new DrsParser().parse(part.semantic).expression;
             expressions.add(expression);
-            LOGGER.fine("Sequence graph reconstructed: source=" + expression.getSourceIndex()
-                    + ", expression=" + expression.toString());
+            LOGGER.fine("Sequence part reconstructed: source=" + expression.getSourceIndex()
+                    + ", representation=" + (part.graph != null ? "graph" : "semantic")
+                    + ", expression=" + expression);
         }
+
         SemanticExpression merged = DrsSequenceMerger.merge(expressions);
         SemanticExpression resolvedExpression = merged.resolveMerges();
         if (!(resolvedExpression instanceof DRS resolved)) {
             throw new IllegalStateException("Sequence merge did not resolve to a DRS");
         }
-
         SemanticExpression displayExpression = mergeForDisplay(expressions, request.resolveDrs);
-        if (request.semantics != null && request.semantics.size() == request.graphs.size()
-                && request.semantics.stream().allMatch(value -> value != null && !value.isBlank())) {
-            List<SemanticExpression> displayExpressions = new ArrayList<>();
-            for (String semantic : request.semantics) {
-                displayExpressions.add(new DrsParser().parse(semantic).expression);
-            }
-            displayExpression = mergeForDisplay(displayExpressions, request.resolveDrs);
-            LOGGER.fine("Sequence display expression reconstructed from semantic strings: "
-                    + displayExpression.toString());
-        }
-        LOGGER.info("Sequence graph merge resolved: source=" + resolved.getSourceIndex()
-                + ", graphNodes=" + graphNodeCount(resolved.toJson())
-                + ", graphEdges=" + graphEdgeCount(resolved.toJson()));
+        LOGGER.fine("Sequence display expression: resolveEach=" + request.resolveDrs
+                + ", expression=" + displayExpression);
 
-        String parentId = request.parentSolutionId == null || request.parentSolutionId.isBlank()
-                ? "sequence" : request.parentSolutionId;
+        GswbSemanticMergePart lastPart = request.parts.get(request.parts.size() - 1);
         GswbSolution output = new GswbSolution();
-        output.id = parentId + "-drs-merge";
+        output.id = compositeSemanticId(request.parts);
         output.sourceIndex = merged.getSourceIndex();
-        output.solutionKey = request.solutionKey;
-        output.mcSetId = request.mcSetId;
+        output.solutionKey = request.solutionKey != null
+                ? request.solutionKey : lastPart.syntacticOrigin;
+        output.mcSetId = request.mcSetId != null ? request.mcSetId : lastPart.mcSetId;
+        output.proofId = lastPart.proofId;
         output.semanticAnalysis = mergedAnalysis(output, displayExpression, resolved);
-        if (request.solutionKey != null && !request.solutionKey.isBlank()) {
-            output.synSemMapping.put(request.solutionKey, List.of(output.id));
-        }
+        output.synSemMapping.put(compositeSyntaxId(request.parts), List.of(output.id));
         return output;
     }
 
@@ -940,14 +891,15 @@ public class GswbController {
      * The parentSolutionId fallback exists only for the legacy graphs-only
      * request, which does not transport semantic identities.
      */
-    private String compositeSemanticId(List<GswbSemanticMergePart> parts, String legacyParentId) {
+    private String compositeSemanticId(List<GswbSemanticMergePart> parts) {
         List<String> parentIds = parts.stream()
                 .map(part -> part.id == null || part.id.isBlank() ? part.solutionId : part.id)
                 .toList();
-        if (parentIds.stream().allMatch(id -> id != null && !id.isBlank())) {
-            return String.join("+", parentIds);
+        if (parentIds.stream().anyMatch(id -> id == null || id.isBlank())) {
+            throw new IllegalArgumentException("Every sequence part needs its id (or solutionId): the merged"
+                    + " reading's id is the parts' ids joined");
         }
-        return legacyParentId + "-drs-merge";
+        return String.join("+", parentIds);
     }
 
     /** A merge's reading, sent once as its semanticAnalysis: the display expression as text
@@ -1454,8 +1406,6 @@ public class GswbController {
                     LOGGER.warning("Could not render provenance graph for solution " + idx);
                 }
 
-
-
                 try {
                     so.solutionString = new DrsSvgRenderer().toSvg(sol);
                 } catch (Exception e) {
@@ -1543,14 +1493,6 @@ public class GswbController {
     private boolean hasCanonicalGraph(LinkedHashMap<String, Object> structure) {
         return structure != null && structure.get("nodes") instanceof List<?>
                 && structure.get("edges") instanceof List<?>;
-    }
-
-    private int graphNodeCount(LinkedHashMap<String, Object> graph) {
-        return graph.get("nodes") instanceof List<?> nodes ? nodes.size() : 0;
-    }
-
-    private int graphEdgeCount(LinkedHashMap<String, Object> graph) {
-        return graph.get("edges") instanceof List<?> edges ? edges.size() : 0;
     }
 
     private LinkedHashMap<String, String> extractNodeNames(Map<String, Object> structure) {

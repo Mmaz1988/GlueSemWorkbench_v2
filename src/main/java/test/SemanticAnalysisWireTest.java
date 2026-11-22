@@ -117,19 +117,4 @@ class SemanticAnalysisWireTest {
         assertEquals(List.of(merged.id), merged.synSemMapping.get("S0+S1"));
     }
 
-    @Test
-    void aGraphsOnlySequenceMergeSendsItsReadingOnceAsItsSemanticAnalysis() throws Exception {
-        GswbSemanticAnalysis reading = deduce(LFGXDRT).solutions.get(0).semanticAnalysis;
-        GswbSequenceMergeRequest request = new GswbSequenceMergeRequest();
-        request.graphs = List.of(reading.graph, reading.graph);
-        request.parentSolutionId = "seq";
-        request.solutionKey = "S0+S1";
-
-        GswbSolution merged = new GswbController().mergeSequenceSemantics(request);
-
-        assertNoFlatReading(merged);
-        assertLfgxdrtReading(merged.semanticAnalysis);
-        assertEquals("seq-drs-merge", merged.semanticAnalysis.semId);
-        assertEquals("S0+S1", merged.semanticAnalysis.syntacticOrigin);
-    }
 }
