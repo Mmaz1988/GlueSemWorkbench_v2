@@ -116,13 +116,6 @@ public class LfgxDrtSemanticRepresentation extends glueSemantics.semantics.lambd
     }
 
     @Override
-    public LfgxDrtSemanticRepresentation collapseAnaphora(java.util.Map<String, de.ukon.lfgxdrt.drs_elements.DiscourseReferent> referentEnv,
-                                              java.util.Map<String, de.ukon.lfgxdrt.drs_elements.DiscourseReferent> anaphoraEnv) {
-        SemanticExpression collapsed = delegate.collapseAnaphora(referentEnv, anaphoraEnv);
-        return wrapResult(collapsed);
-    }
-
-    @Override
     public int allocateStateLabels(int nextState) {
         return delegate.allocateStateLabels(nextState);
     }
