@@ -917,19 +917,6 @@ public class GswbController {
     }
 
     @CrossOrigin
-    @PostMapping(value = "/semantic_to_tptp", produces = "application/json", consumes = "application/json")
-    public GswbTptpOutput semanticToTptp(@RequestBody GswbTptpRequest request) throws Exception {
-        if (request == null || request.semantic == null || request.semantic.isBlank()) {
-            throw new IllegalArgumentException("A resolved semantic representation is required");
-        }
-        SemanticExpression expression = new DrsParser().parse(request.semantic).expression;
-        if (!(expression instanceof DRS drs)) {
-            throw new IllegalArgumentException("TPTP translation requires a resolved DRS");
-        }
-        return new GswbTptpOutput(drs.toTPTPString(request.typed));
-    }
-
-    @CrossOrigin
     @PostMapping(value = "/reasoning_check_asts", produces = "application/json", consumes = "application/json")
     public GswbReasoningCheckAstsOutput reasoningCheckAsts(@RequestBody GswbReasoningCheckAstsRequest request) throws Exception {
         if (request == null || request.premiseAsts == null || request.premiseAsts.isEmpty()
@@ -971,43 +958,6 @@ public class GswbController {
                     new GswbReasoningCheckAst(ast.toString(), ast.toJson()));
         }
         return new GswbReasoningCheckAstsOutput(output);
-    }
-
-    @CrossOrigin
-    @PostMapping(value = "/reasoning_checks", produces = "application/json", consumes = "application/json")
-    public GswbReasoningChecksOutput reasoningChecks(@RequestBody GswbReasoningChecksRequest request) throws Exception {
-        if (request == null || request.premiseParts == null || request.premiseParts.isEmpty()
-                || request.hypothesisParts == null || request.hypothesisParts.isEmpty()) {
-            throw new IllegalArgumentException("Premise and hypothesis semantic parts are required");
-        }
-        List<SemanticExpression> premiseExpressions = new ArrayList<>();
-        for (String part : request.premiseParts) {
-            premiseExpressions.add(new DrsParser().parse(part).expression);
-        }
-        List<SemanticExpression> hypothesisExpressions = new ArrayList<>();
-        for (String part : request.hypothesisParts) {
-            hypothesisExpressions.add(new DrsParser().parse(part).expression);
-        }
-        SemanticExpression premiseMerged = DrsSequenceMerger.merge(premiseExpressions).resolveMerges();
-        SemanticExpression hypothesisMerged = DrsSequenceMerger.merge(hypothesisExpressions).resolveMerges();
-        if (!(premiseMerged instanceof DRS premise) || !(hypothesisMerged instanceof DRS hypothesis)) {
-            throw new IllegalStateException("Reasoning inputs must resolve to DRS boxes");
-        }
-
-        Map<String, GswbReasoningCheck> output = new LinkedHashMap<>();
-        Map<ReasoningCheckType, DrsReasoningCheckBuilder.CheckResult> checks =
-                new DrsReasoningCheckBuilder().build(premise, hypothesis, request.typed);
-        for (ReasoningCheckType type : ReasoningCheckType.values()) {
-            DrsReasoningCheckBuilder.CheckResult check = checks.get(type);
-            output.put(type.name().toLowerCase(), new GswbReasoningCheck(check.tptp()));
-        }
-        return new GswbReasoningChecksOutput(output);
-    }
-
-    @CrossOrigin
-    @GetMapping(value = "/gswb_batch_session/{sessionKey}/summary", produces = "application/json")
-    public HashMap<String, Object> getBatchSummary(@org.springframework.web.bind.annotation.PathVariable String sessionKey) {
-        return gswbRedisSessionService.summarizeBatchOutput(sessionKey);
     }
 
     @CrossOrigin

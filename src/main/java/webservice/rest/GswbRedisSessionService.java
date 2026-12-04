@@ -1,6 +1,5 @@
 package webservice.rest;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import webservice.rest.dtos.GswbBatchOutput;
@@ -65,18 +64,6 @@ public class GswbRedisSessionService {
         }
     }
 
-    public HashMap<String, Object> summarizeBatchOutput(String sessionKey) {
-        try {
-            String body = callText("/gswb_batch_session/" + encode(sessionKey) + "/summary", "GET", null);
-            if (body == null || body.isBlank()) {
-                return emptySummary(sessionKey);
-            }
-            return objectMapper.readValue(body, new TypeReference<HashMap<String, Object>>() {});
-        } catch (IOException | InterruptedException e) {
-            return emptySummary(sessionKey);
-        }
-    }
-
     public void clear(String sessionKey) {
         failingSessions.remove(sessionKey);
         try {
@@ -84,15 +71,6 @@ public class GswbRedisSessionService {
         } catch (IOException | InterruptedException e) {
             LOGGER.warning("Unable to clear GSWB session: " + e.getMessage());
         }
-    }
-
-    private HashMap<String, Object> emptySummary(String sessionKey) {
-        HashMap<String, Object> summary = new HashMap<>();
-        summary.put("sessionKey", sessionKey);
-        summary.put("item_count", 0);
-        summary.put("report_size", 0);
-        summary.put("updatedAt", "");
-        return summary;
     }
 
     private String callText(String path, String method, Object payload) throws IOException, InterruptedException {
