@@ -886,11 +886,7 @@ public class GswbController {
                 .collect(Collectors.joining("+"));
     }
 
-    /**
-     * Semantic identity is derived from the ordered parent semantic IDs.
-     * The parentSolutionId fallback exists only for the legacy graphs-only
-     * request, which does not transport semantic identities.
-     */
+    /** Semantic identity is derived from the ordered parent semantic IDs. */
     private String compositeSemanticId(List<GswbSemanticMergePart> parts) {
         List<String> parentIds = parts.stream()
                 .map(part -> part.id == null || part.id.isBlank() ? part.solutionId : part.id)
