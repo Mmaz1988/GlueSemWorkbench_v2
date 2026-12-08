@@ -11,7 +11,9 @@ public class GswbOutput {
     public List<GswbSolution> solutions;
     public LinkedHashMap<String, List<String>> synSemMapping;
     public String log;
-    public Object derivation;
+    /** One per set of meaning constructors, in the order of the solutions; only for /deduce
+     *  with explainFail. */
+    public List<GswbDerivation> derivations;
     public List<GswbDiscriminant> discriminants;
     /** Milliseconds this deduction took (/deduce, or one /gswb_batch_proof item). */
     public Long elapsedMs;
@@ -21,7 +23,7 @@ public class GswbOutput {
 
     public GswbOutput() {}
 
-    public GswbOutput(List<GswbSolution> solutions, String log, Object derivation,  List<GswbDiscriminant> discriminants)
+    public GswbOutput(List<GswbSolution> solutions, String log, List<GswbDerivation> derivations, List<GswbDiscriminant> discriminants)
     {
         this.solutions = solutions;
         this.synSemMapping = new LinkedHashMap<>();
@@ -30,7 +32,7 @@ public class GswbOutput {
                         .addAll(semanticIds)));
         this.synSemMapping.replaceAll((syntaxId, semanticIds) -> semanticIds.stream().distinct().toList());
         this.log = log;
-        this.derivation = derivation;
+        this.derivations = derivations;
         this.discriminants = discriminants;
     }
 }
