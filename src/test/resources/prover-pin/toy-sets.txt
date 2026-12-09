@@ -1,0 +1,35 @@
+// Small MC sets for ProverPinTest, in the format of lev/basic-short-inference.txt:
+// '== <label> <description>', then one braced MC set.
+// Quantified glue (AX_t.) is Hepple's (README: only Hepple has linear quantification).
+
+== Q1 every dog barks, quantified
+{
+dog : (v_e -o r_t)
+every : ((v_e -o r_t) -o AX_t.((g_e -o X_t) -o X_t))
+bark : (g_e -o f_t)
+}
+
+== Q2 every dog chases a cat, quantified: two scopes
+{
+dog : (v_e -o r_t)
+every : ((v_e -o r_t) -o AX_t.((g_e -o X_t) -o X_t))
+cat : (w_e -o s_t)
+a : ((w_e -o s_t) -o AY_t.((h_e -o Y_t) -o Y_t))
+chase : (g_e -o (h_e -o f_t))
+}
+
+== C1 every dog chases a cat, scope fixed to f_t: two scopes, discharges
+{
+dog : (v_e -o r_t)
+every : ((v_e -o r_t) -o ((g_e -o f_t) -o f_t))
+cat : (w_e -o s_t)
+a : ((w_e -o s_t) -o ((h_e -o f_t) -o f_t))
+chase : (g_e -o (h_e -o f_t))
+}
+
+== C2 rex chases tom, object first: one discharge
+{
+rex : g_e
+tom : h_e
+chase : (h_e -o (g_e -o f_t))
+}
