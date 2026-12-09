@@ -11,7 +11,7 @@ reading: f_t : every([λx_e.dog(x)])([λy_e.bark(y)])
                  ────────────────────────────────────────────────────────────────────────────────────E     
                                  every([λx_e.dog(x)])([λy_e.bark(y)]) : f                                  
 == LEV Q1
-readings: 0
+exception: UnsupportedGlueException: The Lev prover handles no glue variables or quantifiers, as in ((v_e ⊸ r_t) ⊸ AX_t.((g_e ⊸ X_t) ⊸ X_t)); use the Hepple prover.
 == HEPPLE Q2
 readings: 2
 reading: f_t : a([λz_e.cat(z)])([λx1_e.every([λx_e.dog(x)])([λy_e.chase(y)(x1)])])
@@ -43,7 +43,7 @@ reading: f_t : every([λx_e.dog(x)])([λy_e.a([λz_e.cat(z)])([λx1_e.chase(y)(x
                  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────E                                   
                                                                every([λx_e.dog(x)])([λy_e.a([λz_e.cat(z)])([λx1_e.chase(y)(x1)])]) : f                                                                 
 == LEV Q2
-readings: 0
+exception: UnsupportedGlueException: The Lev prover handles no glue variables or quantifiers, as in ((v_e ⊸ r_t) ⊸ AX_t.((g_e ⊸ X_t) ⊸ X_t)); use the Hepple prover.
 == HEPPLE C1
 readings: 2
 reading: f_t : a([λz_e.cat(z)])([λx1_e.every([λx_e.dog(x)])([λy_e.chase(y)(x1)])])

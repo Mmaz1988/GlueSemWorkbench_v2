@@ -248,6 +248,9 @@ public abstract class LLProver {
             return result;
 
 
+        } catch (UnsupportedGlueException e) {
+            // Not a prover fault: the caller reports why this set has no readings.
+            throw e;
         } catch (ProverException e) {
             e.printStackTrace();
         }

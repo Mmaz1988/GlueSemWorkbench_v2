@@ -1129,8 +1129,13 @@ public class GswbController {
             log = prover.db.toString() + "\n" + log;
         }
 
+        GswbOutput output = new GswbOutput(outputSolutions, log, derivations, outputDiscriminants);
+        if (outputSolutions.isEmpty() && !run.refusals.isEmpty()) {
+            // Nothing derived, and the prover said why: the views show `failure`.
+            output.failure = String.join(" ", run.refusals);
+        }
         return new SingleRunResult(
-                new GswbOutput(outputSolutions, log, derivations, outputDiscriminants),
+                output,
                 run.noOfMCs,
                 run.countSolutions
         );
@@ -1249,6 +1254,8 @@ public class GswbController {
         /** Only when an explanation was asked for: by set, and Hepple's proofs by reading. */
         private final LinkedHashMap<Integer, GswbDerivation> derivations;
         private final IdentityHashMap<SolutionObject, String> naturalDeductionProofs;
+        /** Why sets were refused before proving (the Lev prover and glue variables), distinct. */
+        private final LinkedHashSet<String> refusals;
 
         private ProofRun(
                 LinkedHashMap<Integer, List<SolutionObject>> allSolutions,
@@ -1257,8 +1264,10 @@ public class GswbController {
                 int countSolutions,
                 String log,
                 LinkedHashMap<Integer, GswbDerivation> derivations,
-                IdentityHashMap<SolutionObject, String> naturalDeductionProofs
+                IdentityHashMap<SolutionObject, String> naturalDeductionProofs,
+                LinkedHashSet<String> refusals
         ) {
+            this.refusals = refusals;
             this.derivations = derivations;
             this.naturalDeductionProofs = naturalDeductionProofs;
             this.allSolutions = allSolutions;
@@ -1281,6 +1290,7 @@ public class GswbController {
         int noOfMCs = 0;
         LinkedHashMap<Integer, GswbDerivation> derivations = new LinkedHashMap<>();
         IdentityHashMap<SolutionObject, String> naturalDeductionProofs = new IdentityHashMap<>();
+        LinkedHashSet<String> refusals = new LinkedHashSet<>();
         int countSolutions = 0;
 
         LinkedHashMap<Integer, List<SolutionObject>> allSolutions = new LinkedHashMap<>();
@@ -1325,6 +1335,17 @@ public class GswbController {
                 sb.setLength(0);
                 prover.currentProofOrigin = null;
 
+            } catch (UnsupportedGlueException e) {
+                // The set has no readings, and why is known: no stack trace.
+                LOGGER.warning("MC set " + key + " refused: " + e.getMessage());
+                refusals.add(e.getMessage());
+                if (explain) {
+                    GswbDerivation refused = new GswbDerivation();
+                    refused.explanation = e.getMessage();
+                    derivations.put(key, refused);
+                }
+                sb.setLength(0);
+                prover.currentProofOrigin = null;
             } catch (LexVariableHandler.VariablePoolExhaustedException e) {
                 // Not this MC set's problem: every later set would lose readings too.
                 throw e;
@@ -1338,7 +1359,7 @@ public class GswbController {
             }
         }
         return new ProofRun(orderMcSetsByViolations(allSolutions, origins), mcSetWithSolution, noOfMCs,
-                countSolutions, log, derivations, naturalDeductionProofs);
+                countSolutions, log, derivations, naturalDeductionProofs, refusals);
     }
 
     /** The prover orders readings within one MC set; this orders a sentence's MC sets among

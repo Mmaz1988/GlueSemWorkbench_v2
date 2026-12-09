@@ -54,6 +54,7 @@ public class LLProver1 extends LLProver {
     }
 
     public void deduce(Sequent seq) throws ProverException, VariableBindingException {
+        refuseVariables(seq);
 
         //clear field variables for new deduction
        // this.proofBuilder = new StringBuilder();
@@ -1386,52 +1387,43 @@ public class LLProver1 extends LLProver {
     }
 
 
+    /** Lev has no variables: a set with any is refused up front (see {@link UnsupportedGlueException}). */
+    private static void refuseVariables(Sequent seq) throws UnsupportedGlueException {
+        for (Premise premise : seq.getLhs()) {
+            if (holdsVariable(premise.getGlueTerm())) {
+                throw new UnsupportedGlueException("The Lev prover handles no glue variables or quantifiers, "
+                        + "as in " + premise.getGlueTerm() + "; use the Hepple prover.");
+            }
+        }
+    }
+
+    private static boolean holdsVariable(LLTerm term) {
+        if (term instanceof LLQuantEx) {
+            return true;
+        }
+        if (term instanceof LLAtom atom) {
+            return atom.getLLtype() == LLAtom.LLType.VAR;
+        }
+        if (term instanceof LLFormula formula) {
+            return holdsVariable(formula.getLhs()) || holdsVariable(formula.getRhs());
+        }
+        return false;
+    }
+
+    /**
+     * Applies the functor to the argument, or null when they don't fit. Lev's glue has no
+     * variables ({@link #deduce} refuses premises with any, see {@link UnsupportedGlueException}):
+     * the antecedent and the argument must match as they are; binding variables is Hepple's.
+     */
     @Override
     public Premise combinePremises(Premise functor, Premise argument) throws VariableBindingException, ProverException {
 
         Premise func = new Premise(functor.getPremiseIDs(), functor.getSemTerm().clone(), functor.getGlueTerm().clone());
-        Premise argumentClone = null;
+        Premise argumentClone = new Premise(argument.getPremiseIDs(), argument.getSemTerm().clone(),
+                argument.getGlueTerm().clone());
 
-        Boolean variableArgument = false;
-
-        if (argument.getGlueTerm() instanceof LLAtom) {
-            if (((LLAtom) argument.getGlueTerm()).lltype.equals(LLAtom.LLType.VAR)) {
-                variableArgument = true;
-
-                if (((LLAtom) ((LLFormula) functor.getGlueTerm()).getLhs()).lltype.equals(LLAtom.LLType.CONST)) {
-                    argumentClone = new Premise(argument.getPremiseIDs(), argument.getSemTerm().clone(),
-                            ((LLFormula) func.getGlueTerm()).getLhs().clone());
-                    argumentClone.getGlueTerm().getAssumptions2().addAll(argument.getGlueTerm().getAssumptions2());
-                } else {
-                    return null;
-                }
-            }
-        }
-
-        if (argumentClone == null)
-        {
-            argumentClone = new Premise(argument.getPremiseIDs(), argument.getSemTerm().clone(),
-                    argument.getGlueTerm().clone());
-        }
-
-        LinkedHashSet<Equality> eqs = ((LLFormula) func.getGlueTerm()).getLhs().checkCompatibility(argument.getGlueTerm());
-
-        if (eqs == null) {
+        if (((LLFormula) func.getGlueTerm()).getLhs().checkCompatibility(argument.getGlueTerm()) == null) {
             return null;
-        }
-
-        if (eqs.size() > 0) {
-
-            //If there are duplicate bindings no valid proof can be reached.
-            if (LLProver1.checkDuplicateBinding(eqs)) {
-                throw new VariableBindingException();
-            } else {
-                //instantiates variables with constants (i.e. skolemizes the formula so it can take a constant)
-
-                for (Equality eq : eqs) {
-                    ((LLFormula) func.getGlueTerm()).instantiateVariables(eq);
-                }
-            }
         }
 
         Premise combined = null;
@@ -1442,13 +1434,12 @@ public class LLProver1 extends LLProver {
             combined_IDs.addAll(func.getPremiseIDs());
             combined_IDs.addAll(argument.getPremiseIDs());
 
-
             if (((LLFormula) func.getGlueTerm()).getLhs().getOrderedDischarges().isEmpty()) {
 
                 SemanticRepresentation reducedSem = null;
 
                 try {
-                reducedSem = combine(func, argumentClone);
+                    reducedSem = combine(func, argumentClone);
                 } catch(Exception e)
                 {
                     getLOGGER().warning("Failed to combine functor: " + func.toString() + " and argument: " +
@@ -1456,71 +1447,13 @@ public class LLProver1 extends LLProver {
                     return null;
                 }
 
-                LLTerm newTerm = ((LLFormula) func.getGlueTerm()).getRhs();
-                if (func.getGlueTerm().getVariable() != null) {
-                    newTerm.setVariable(func.getGlueTerm().getVariable());
-                    if (newTerm instanceof LLFormula) {
-                        for (LLAtom var : newTerm.getVariable()) {
-                            newTerm.updateBoundVariables(var);
-                        }
-                    }
-                }
-                combined = new Premise(combined_IDs, reducedSem, newTerm);
-
-                if (variableArgument && combined != null)
-                {
-
-                    newTerm.getVariableAssignment().put((LLAtom) argument.getGlueTerm(), (LLAtom) argumentClone.getGlueTerm());
-
-                    newTerm.getVariableAssignment().putAll(functor.getGlueTerm().getVariableAssignment());
-                }
+                combined = new Premise(combined_IDs, reducedSem, ((LLFormula) func.getGlueTerm()).getRhs());
             }
             else {
                 if (checkDischarges(func, argument)) {
 
-                    if (!func.getGlueTerm().getVariableAssignment().keySet().isEmpty() && !argumentClone.getGlueTerm().getVariableAssignment().keySet().isEmpty())
-                    {
-                        boolean subset = false;
-
-                        for (LLAtom funcCategory : functor.getGlueTerm().getVariableAssignment().keySet())
-                        {
-                            if (argumentClone.getGlueTerm().getVariableAssignment().containsKey(funcCategory))
-                            {
-                                if (functor.getGlueTerm().getVariableAssignment().get(funcCategory).
-                                        equals(argumentClone.getGlueTerm().getVariableAssignment().get(funcCategory)));
-                                subset = true;
-                                break;
-                            }
-                        }
-                        if (!subset)
-                        {return  null;}
-                    }
-                    if (!argument.getGlueTerm().getVariableAssignment().keySet().isEmpty())
-                    {
-                        LinkedHashSet<Equality> eqs2 =   new LinkedHashSet<>();
-
-                        for (LLAtom key : argument.getGlueTerm().getVariableAssignment().keySet())
-                        {
-                            for (LLAtom key2 : ((LLFormula) func.getGlueTerm()).getBoundVariables().keySet())
-                            {
-                                if (key2.category().equals(key.category()))
-                                {
-                                    for (LLAtom key3 : ((LLFormula) func.getGlueTerm()).getBoundVariables().get(key2))
-                                    {
-                                        eqs2.add(new Equality(key3,argument.getGlueTerm().getVariableAssignment().get(key)));
-                                    }
-                                }
-                            }
-                        }
-
-                        for (Equality eq : eqs2) {
-                            ((LLFormula) func.getGlueTerm()).instantiateVariables(eq);
-                        }
-                    }
-
                     SemanticRepresentation temp = argument.getSemTerm().clone();
 
-                    //LinkedHashMap<Integer,Premise> discharges =  ((LLFormula) func.getGlueTerm()).getLhs().getOrderedDischarges();
                     LinkedList<Map.Entry<Integer, Premise>> discharges = new LinkedList<>(((LLFormula) func.getGlueTerm()).getLhs().getOrderedDischarges().entrySet());
 
                     LLTerm argumentGlueClone = argument.getGlueTerm().clone();
@@ -1543,16 +1476,7 @@ public class LLProver1 extends LLProver {
                         return null;
                     }
 
-                    LLTerm newTerm = ((LLFormula) func.getGlueTerm()).getRhs();
-                    if (func.getGlueTerm().getVariable() != null) {
-                        newTerm.setVariable(func.getGlueTerm().getVariable());
-                        if (newTerm instanceof LLFormula) {
-                            for (LLAtom var : newTerm.getVariable()) {
-                                newTerm.updateBoundVariables(var);
-                            }
-                        }
-                    }
-                    combined = new Premise(combined_IDs, reducedSem,  newTerm);
+                    combined = new Premise(combined_IDs, reducedSem, ((LLFormula) func.getGlueTerm()).getRhs());
                 }
             }
 
@@ -1562,27 +1486,6 @@ public class LLProver1 extends LLProver {
             }
         }
 
-        if (combined != null)
-        {
-            String f = "";
-            String a = "";
-            if (getSettings().isGlueOnly())
-            {
-                f = functor.getGlueTerm().toPlainString();
-                a = argument.getGlueTerm().toPlainString();
-            }
-            else
-            {
-                f = functor.toString();
-                a = argument.toString();
-            }
-
-            /*
-           System.out.println("Combining " + f + " and " + a);
-            System.out.println("to: " + combined.toString());
-*/
-            //TODO sdout vs file
-          }
         return combined;
     }
 
@@ -1769,27 +1672,6 @@ public class LLProver1 extends LLProver {
      * @param in A set of variable bindings
      * @return true if no duplicate bindings were detected, false if otherwise
      */
-    private static boolean checkDuplicateBinding(LinkedHashSet<Equality> in) {
-        List<Equality> eqs = new ArrayList<>(in);
-
-        // no multiple assignments possible
-        if (eqs.size() <= 1)
-            return false;
-
-        for (int i = 0; i < eqs.size(); i++)
-        {
-            for (int j = 0; j <eqs.size(); j++)
-            {
-                if (eqs.get(i).getVariable().getName().equals(eqs.get(j).getVariable().getName())
-                        && eqs.get(i).getVariable().getType().equals(eqs.get(j).getVariable().getType())
-                        && !(eqs.get(i).getConstant().getName().equals(eqs.get(j).getConstant().getName())))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     public List<String> findAtomicGoal(List<Premise> premises)
     {
