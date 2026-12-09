@@ -1130,9 +1130,9 @@ public class GswbController {
         }
 
         GswbOutput output = new GswbOutput(outputSolutions, log, derivations, outputDiscriminants);
-        if (outputSolutions.isEmpty() && !run.refusals.isEmpty()) {
+        if (outputSolutions.isEmpty() && !run.setFailures.isEmpty()) {
             // Nothing derived, and the prover said why: the views show `failure`.
-            output.failure = String.join(" ", run.refusals);
+            output.failure = String.join(" ", run.setFailures);
         }
         return new SingleRunResult(
                 output,
@@ -1254,8 +1254,8 @@ public class GswbController {
         /** Only when an explanation was asked for: by set, and Hepple's proofs by reading. */
         private final LinkedHashMap<Integer, GswbDerivation> derivations;
         private final IdentityHashMap<SolutionObject, String> naturalDeductionProofs;
-        /** Why sets were refused before proving (the Lev prover and glue variables), distinct. */
-        private final LinkedHashSet<String> refusals;
+        /** Why sets have no readings when the prover said so (refused or failed), distinct. */
+        private final LinkedHashSet<String> setFailures;
 
         private ProofRun(
                 LinkedHashMap<Integer, List<SolutionObject>> allSolutions,
@@ -1265,9 +1265,9 @@ public class GswbController {
                 String log,
                 LinkedHashMap<Integer, GswbDerivation> derivations,
                 IdentityHashMap<SolutionObject, String> naturalDeductionProofs,
-                LinkedHashSet<String> refusals
+                LinkedHashSet<String> setFailures
         ) {
-            this.refusals = refusals;
+            this.setFailures = setFailures;
             this.derivations = derivations;
             this.naturalDeductionProofs = naturalDeductionProofs;
             this.allSolutions = allSolutions;
@@ -1290,7 +1290,7 @@ public class GswbController {
         int noOfMCs = 0;
         LinkedHashMap<Integer, GswbDerivation> derivations = new LinkedHashMap<>();
         IdentityHashMap<SolutionObject, String> naturalDeductionProofs = new IdentityHashMap<>();
-        LinkedHashSet<String> refusals = new LinkedHashSet<>();
+        LinkedHashSet<String> setFailures = new LinkedHashSet<>();
         int countSolutions = 0;
 
         LinkedHashMap<Integer, List<SolutionObject>> allSolutions = new LinkedHashMap<>();
@@ -1338,7 +1338,7 @@ public class GswbController {
             } catch (UnsupportedGlueException e) {
                 // The set has no readings, and why is known: no stack trace.
                 LOGGER.warning("MC set " + key + " refused: " + e.getMessage());
-                refusals.add(e.getMessage());
+                setFailures.add(e.getMessage());
                 if (explain) {
                     GswbDerivation refused = new GswbDerivation();
                     refused.explanation = e.getMessage();
@@ -1350,16 +1350,20 @@ public class GswbController {
                 // Not this MC set's problem: every later set would lose readings too.
                 throw e;
             } catch (Exception e) {
-                e.printStackTrace();
+                LOGGER.log(java.util.logging.Level.WARNING, "MC set " + key + ": the prover failed", e);
+                String failure = "The prover failed: " + oneLine(e);
+                setFailures.add(failure);
                 if (explain) {
                     GswbDerivation failed = new GswbDerivation();
-                    failed.explanation = "The prover failed: " + oneLine(e);
+                    failed.explanation = failure;
                     derivations.put(key, failed);
                 }
+                sb.setLength(0);
+                prover.currentProofOrigin = null;
             }
         }
         return new ProofRun(orderMcSetsByViolations(allSolutions, origins), mcSetWithSolution, noOfMCs,
-                countSolutions, log, derivations, naturalDeductionProofs, refusals);
+                countSolutions, log, derivations, naturalDeductionProofs, setFailures);
     }
 
     /** The prover orders readings within one MC set; this orders a sentence's MC sets among

@@ -167,7 +167,7 @@ public abstract class LLProver {
     public List<SolutionObject> searchProof(Integer key, LexicalEntries lexicalEntries, Boolean mute) throws VariableBindingException, ProverException {
 
         this.lexicalEntries = lexicalEntries;
-        try {
+        {
         if (!mute)
         {
             LOGGER.fine(String.format("Found %d lexical entries for proof with id S%d",lexicalEntries.lexicalEntries.get(key).size(),key));
@@ -248,13 +248,7 @@ public abstract class LLProver {
             return result;
 
 
-        } catch (UnsupportedGlueException e) {
-            // Not a prover fault: the caller reports why this set has no readings.
-            throw e;
-        } catch (ProverException e) {
-            e.printStackTrace();
         }
-    return null;
     }
 
     public LexicalEntries getLexicalEntries() {
