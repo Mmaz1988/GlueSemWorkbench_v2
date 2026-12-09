@@ -1,5 +1,6 @@
 package prover;
 
+import glueSemantics.linearLogic.LLFormula;
 import glueSemantics.linearLogic.Premise;
 import glueSemantics.linearLogic.Sequent;
 import glueSemantics.parser.LexicalEntries;
@@ -9,6 +10,7 @@ import main.InputOutputProcessor;
 import main.Settings;
 import main.WorkbenchMain;
 import glueSemantics.semantics.SemanticRepresentation;
+import glueSemantics.semantics.lambda.FuncApp;
 import glueSemantics.semantics.lambda.SemAtom;
 import glueSemantics.semantics.lambda.SemFunction;
 import glueSemantics.semantics.lambda.SemSet;
@@ -260,4 +262,40 @@ public abstract class LLProver {
         this.lexicalEntries = lexicalEntries;
     }
 
+    /** Applies the functor's meaning to the argument's (beta-reduced if the settings say so). */
+    public SemanticRepresentation combine(Premise func, Premise argument) throws ProverException
+    {
+        if (getSettings().getSemanticOutputStyle() == Settings.LFGXDRT) {
+            try {
+                de.ukon.lfgxdrt.SemanticExpression lfgFunc = asLfgExpression(func.getSemTerm());
+                de.ukon.lfgxdrt.SemanticExpression lfgArg = asLfgExpression(argument.getSemTerm());
+                de.ukon.lfgxdrt.SemanticExpression reduced = new de.ukon.lfgxdrt.lambda_elements.FuncApp(lfgFunc, lfgArg);
+                if (getSettings().isBetaReduce()) {
+                    reduced = reduced.betaReduce();
+                }
+                LfgxDrtSemanticRepresentation wrapped = new LfgxDrtSemanticRepresentation(reduced);
+                return wrapped;
+            } catch (Exception e) {
+                throw new ProverException("Failed to combine LFGxDRT semantics: " + e.getMessage());
+            }
+        }
+        SemanticRepresentation reducedSem;
+        if (getSettings().isBetaReduce()) {
+            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm()).betaReduce();
+        } else
+            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm());
+
+        return reducedSem;
+
+    }
+
+    /** Whether the argument carries every hypothesis the functor's antecedent discharges. */
+    public static boolean checkDischarges(Premise functor, Premise argument) {
+        for (Premise discharged : ((LLFormula) functor.getGlueTerm()).getLhs().getOrderedDischarges().values()) {
+            if (!argument.getGlueTerm().assumptions2.contains(discharged)) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

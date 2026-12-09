@@ -549,67 +549,7 @@ public class LLProver2 extends LLProver{
         return combinePremises(functor, argument, new StringBuilder());
     }
 
-    public SemanticRepresentation combine(Premise func, Premise argument) throws ProverException
-    {
-        if (getSettings().getSemanticOutputStyle() == Settings.LFGXDRT) {
-            try {
-                de.ukon.lfgxdrt.SemanticExpression lfgFunc = asLfgExpression(func.getSemTerm());
-                de.ukon.lfgxdrt.SemanticExpression lfgArg = asLfgExpression(argument.getSemTerm());
-                de.ukon.lfgxdrt.SemanticExpression reduced = new de.ukon.lfgxdrt.lambda_elements.FuncApp(lfgFunc, lfgArg);
-                if (getSettings().isBetaReduce()) {
-                    reduced = reduced.betaReduce();
-                }
-                LfgxDrtSemanticRepresentation wrapped = new LfgxDrtSemanticRepresentation(reduced);
-                return wrapped;
-            } catch (Exception e) {
-                throw new ProverException("Failed to combine LFGxDRT semantics: " + e.getMessage());
-            }
-        }
-        SemanticRepresentation reducedSem;
-        if (getSettings().isBetaReduce()) {
-        //    System.out.println("Beta reduced: " + func.getSemTerm().toString() + ", " + argument.getSemTerm().toString());
-            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm()).betaReduce();
-            //    System.out.println("To:" + reducedSem.toString());
-        } else
-            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm());
 
-        return reducedSem;
-
-    }
-
-    public Boolean checkDischarges(Premise functor, Premise argument) {
-
-/*
-        List<Premise> funcList = ((LLFormula)functor.getGlueTerm()).getLhs().getOrderedDischarges();
-        List<Premise> argList  = argument.getGlueTerm().getAssumptions2();
-
-        if (argList.isEmpty())
-        {
-            return false;
-        }
-
-        for (int i = 0; i < ((LLFormula)functor.getGlueTerm()).getLhs().getOrderedDischarges().size(); i++)
-        {
-            if (!funcList.get(i).equals(argList.get(i)))
-            {
-                return false;
-            }
-        }
-
-        return true;
-
-*/
-
-
-        for (Integer key : ((LLFormula) functor.getGlueTerm()).getLhs().getOrderedDischarges().keySet()) {
-            Premise t = ((LLFormula) functor.getGlueTerm()).getLhs().getOrderedDischarges().get(key);
-            if (!argument.getGlueTerm().assumptions2.contains(t)){
-                return false;
-            }
-        }
-        return true;
-
-    }
 
     public void adjustChart(Premise p) {
         if (p.getGlueTerm() instanceof LLFormula) {

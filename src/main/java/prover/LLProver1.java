@@ -1586,45 +1586,6 @@ public class LLProver1 extends LLProver {
         return combined;
     }
 
-    public SemanticRepresentation combine(Premise func, Premise argument) throws ProverException
-    {
-        if (getSettings().getSemanticOutputStyle() == Settings.LFGXDRT) {
-            try {
-                de.ukon.lfgxdrt.SemanticExpression lfgFunc = asLfgExpression(func.getSemTerm());
-                de.ukon.lfgxdrt.SemanticExpression lfgArg = asLfgExpression(argument.getSemTerm());
-                de.ukon.lfgxdrt.SemanticExpression reduced = new de.ukon.lfgxdrt.lambda_elements.FuncApp(lfgFunc, lfgArg);
-                if (getSettings().isBetaReduce()) {
-                    reduced = reduced.betaReduce();
-                }
-                LfgxDrtSemanticRepresentation wrapped = new LfgxDrtSemanticRepresentation(reduced);
-                return wrapped;
-            } catch (Exception e) {
-                throw new ProverException("Failed to combine LFGxDRT semantics: " + e.getMessage());
-            }
-        }
-        SemanticRepresentation reducedSem;
-        if (getSettings().isBetaReduce()) {
-        //    System.out.println("Beta reduced: " + func.getSemTerm().toString() + ", " + argument.getSemTerm().toString());
-            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm()).betaReduce();
-        //    System.out.println("To:" + reducedSem.toString());
-        } else
-            reducedSem = new FuncApp(func.getSemTerm(), argument.getSemTerm());
-
-        return reducedSem;
-
-    }
-
-    public static Boolean checkDischarges(Premise functor, Premise argument) {
-
-        for (Integer key : ((LLFormula) functor.getGlueTerm()).getLhs().getOrderedDischarges().keySet()) {
-            Premise t = ((LLFormula) functor.getGlueTerm()).getLhs().getOrderedDischarges().get(key);
-            if (!argument.getGlueTerm().assumptions2.contains(t)){
-                return false;
-        }
-    }
-        return true;
-
-    }
 
     public LinkedList<Premise> convert(Premise p)
     {
