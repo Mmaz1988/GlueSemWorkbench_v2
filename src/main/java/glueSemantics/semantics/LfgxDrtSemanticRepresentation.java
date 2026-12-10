@@ -253,29 +253,15 @@ public class LfgxDrtSemanticRepresentation extends glueSemantics.semantics.lambd
             }
             return;
         }
-
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.DrsMerge merge) {
-            attachSourceIndex(merge.left, sourceIndex);
-            attachSourceIndex(merge.right, sourceIndex);
+        // Negation, implication, disjunction, scoped conditions, presuppositions, merges, brackets.
+        if (!expression.children().isEmpty()) {
+            expression.children().forEach(child -> attachSourceIndex(child, sourceIndex));
             return;
         }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.UnaryOperator unary) {
-            attachSourceIndex(unary.scope, sourceIndex);
-            return;
-        }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.BinaryOperator binary) {
-            attachSourceIndex(binary.left, sourceIndex);
-            attachSourceIndex(binary.right, sourceIndex);
-            return;
-        }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.ScopedCondition scopedCondition) {
-            attachSourceIndex(scopedCondition.condition, sourceIndex);
-            attachSourceIndex(scopedCondition.scope, sourceIndex);
-            return;
-        }
+
 
         if (expression instanceof de.ukon.lfgxdrt.drs_elements.SimpleCondition simpleCondition) {
             for (Object arg : simpleCondition.arguments) {
@@ -286,45 +272,19 @@ public class LfgxDrtSemanticRepresentation extends glueSemantics.semantics.lambd
             return;
         }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.EqualityCondition equalityCondition) {
-            if (equalityCondition.left instanceof SemanticExpression seLeft) {
+        if (expression instanceof de.ukon.lfgxdrt.drs_elements.TermCondition termCondition) {
+            if (termCondition.left instanceof SemanticExpression seLeft) {
                 attachSourceIndex(seLeft, sourceIndex);
             }
-            if (equalityCondition.right instanceof SemanticExpression seRight) {
+            if (termCondition.right instanceof SemanticExpression seRight) {
                 attachSourceIndex(seRight, sourceIndex);
             }
             return;
         }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.ComparisonCondition comparisonCondition) {
-            if (comparisonCondition.left instanceof SemanticExpression seLeft) {
-                attachSourceIndex(seLeft, sourceIndex);
-            }
-            if (comparisonCondition.right instanceof SemanticExpression seRight) {
-                attachSourceIndex(seRight, sourceIndex);
-            }
-            return;
-        }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.InequalityCondition inequalityCondition) {
-            if (inequalityCondition.left instanceof SemanticExpression seLeft) {
-                attachSourceIndex(seLeft, sourceIndex);
-            }
-            if (inequalityCondition.right instanceof SemanticExpression seRight) {
-                attachSourceIndex(seRight, sourceIndex);
-            }
-            return;
-        }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.PresuppositionOperator presuppositionOperator) {
-            attachSourceIndex(presuppositionOperator.scope, sourceIndex);
-            return;
-        }
 
-        if (expression instanceof de.ukon.lfgxdrt.drs_elements.ScopeExpression scopeExpression) {
-            attachSourceIndex(scopeExpression.scope, sourceIndex);
-            return;
-        }
 
         if (expression instanceof de.ukon.lfgxdrt.lambda_elements.FuncApp funcApp) {
             attachSourceIndex(funcApp.function, sourceIndex);
