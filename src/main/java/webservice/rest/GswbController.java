@@ -878,24 +878,28 @@ public class GswbController {
         return DrsSequenceMerger.merge(displayParts);
     }
 
+    /** The merged syntax id: the parts' syntax ids (their syntacticOrigin) joined, in order --
+     *  what the client builds for the same parts (compositeAnalysisId). */
     private String compositeSyntaxId(List<GswbSemanticMergePart> parts) {
-        return parts.stream()
-                .map(part -> part.syntacticOrigin == null || part.syntacticOrigin.isBlank()
-                        ? part.id : part.syntacticOrigin)
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining("+"));
+        return compositeId(parts.stream().map(part -> part.syntacticOrigin).toList(), "syntacticOrigin");
     }
 
     /** Semantic identity is derived from the ordered parent semantic IDs. */
     private String compositeSemanticId(List<GswbSemanticMergePart> parts) {
-        List<String> parentIds = parts.stream()
-                .map(part -> part.id == null || part.id.isBlank() ? part.solutionId : part.id)
-                .toList();
-        if (parentIds.stream().anyMatch(id -> id == null || id.isBlank())) {
-            throw new IllegalArgumentException("Every sequence part needs its id (or solutionId): the merged"
-                    + " reading's id is the parts' ids joined");
+        return compositeId(parts.stream().map(part -> part.id).toList(), "id");
+    }
+
+    /** A composite id: the parts' ids joined by '+', in order. Every part needs one: a blank id
+     *  is an error, never dropped or replaced by another of the part's ids (clean-up D5). */
+    static String compositeId(List<String> ids, String field) {
+        for (int index = 0; index < ids.size(); index++) {
+            String id = ids.get(index);
+            if (id == null || id.isBlank()) {
+                throw new IllegalArgumentException("Sequence part " + (index + 1) + " has no " + field
+                        + ": a merged id is its parts' ids joined");
+            }
         }
-        return String.join("+", parentIds);
+        return String.join("+", ids);
     }
 
     /** A merge's reading, sent once as its semanticAnalysis: the display expression as text

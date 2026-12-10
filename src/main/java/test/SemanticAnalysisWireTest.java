@@ -94,7 +94,6 @@ class SemanticAnalysisWireTest {
     private static GswbSemanticMergePart part(String id, String origin, GswbSemanticAnalysis reading) {
         GswbSemanticMergePart part = new GswbSemanticMergePart();
         part.id = id;
-        part.solutionId = id;
         part.syntacticOrigin = origin;
         part.semantic = reading.semString;
         part.graph = reading.graph;

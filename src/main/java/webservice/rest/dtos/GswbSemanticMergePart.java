@@ -8,8 +8,6 @@ public class GswbSemanticMergePart {
     public String id;
     /** Source sentence or sequence identity, when available. */
     public String sentenceId;
-    /** Transport/proof ID; not used as semantic identity. */
-    public String solutionId;
     public String proofId;
     /** Canonical syntax analysis that produced this semantic analysis. */
     public String syntacticOrigin;
