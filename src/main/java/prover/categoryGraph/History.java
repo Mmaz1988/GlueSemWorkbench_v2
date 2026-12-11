@@ -92,9 +92,20 @@ public class History {
         return category.toString() + " " + indexSet + " (" + parents + ")";
     }
 
+    /** The meanings this history derives, each combination logged; kept once found. */
     public List<SolutionObject> calculateSolutions(StringBuilder resultBuilder) throws VariableBindingException, ProverException {
+        return calculateSolutions(resultBuilder, true);
+    }
 
-        if (results != null)
+    /**
+     * The meanings this history derives, each combination logged to {@code resultBuilder} when
+     * one is given. The proof keeps them ({@code memoise}); the graph's labels are computed afresh,
+     * because LFGxDRT stores a referent's display name on the referent itself and every new term
+     * renumbers the referents it shares: a kept term printed later shows stale, colliding names.
+     */
+    private List<SolutionObject> calculateSolutions(StringBuilder resultBuilder, boolean memoise) throws VariableBindingException, ProverException {
+
+        if (memoise && results != null)
         {
             return results;
         }
@@ -112,7 +123,7 @@ public class History {
                 func.add(parentLinks.get(0).p);
             } else
             {
-                func.addAll(parentLinks.get(0).calculateSolutions(resultBuilder).stream().map(x -> x.solution).collect(Collectors.toList()));
+                func.addAll(parentLinks.get(0).calculateSolutions(resultBuilder, memoise).stream().map(x -> x.solution).collect(Collectors.toList()));
             }
 
             if (parentLinks.get(1).p != null)
@@ -120,7 +131,7 @@ public class History {
                 arg.add(parentLinks.get(1).p);
             } else
             {
-                arg.addAll(parentLinks.get(1).calculateSolutions(resultBuilder).stream().map(x -> x.solution).collect(Collectors.toList()));
+                arg.addAll(parentLinks.get(1).calculateSolutions(resultBuilder, memoise).stream().map(x -> x.solution).collect(Collectors.toList()));
             }
 
             for (Premise p : func)
@@ -142,7 +153,9 @@ public class History {
                     SolutionObject so = new SolutionObject(r);
                     if (r != null ) {
                         if (r.getPremiseIDs().equals(this.indexSet)) {
-                            resultBuilder.append("Combining function " + p.toString() + " with argument " + q.toString() + " to get " + r.toString() + "\n");
+                            if (resultBuilder != null) {
+                                resultBuilder.append("Combining function " + p.toString() + " with argument " + q.toString() + " to get " + r.toString() + "\n");
+                            }
                             prover.db.combinations++;
                             results.add(so);
                         }
@@ -153,7 +166,7 @@ public class History {
         }
 
 
-        if (!results.isEmpty())
+        if (memoise && !results.isEmpty())
         {
             this.results = results;
         }
@@ -164,71 +177,9 @@ public class History {
 
     }
 
+    /** The meanings this history derives, computed afresh and not logged (the graph's labels). */
     public List<SolutionObject> calculateSolutions() throws VariableBindingException, ProverException {
-
-        List<SolutionObject> results = new ArrayList<>();
-
-        for (HashMap<Integer,History> parentLinks : parents)
-        {
-            Set<Premise> func = new LinkedHashSet<>();
-            Set<Premise> arg = new LinkedHashSet<>();
-
-            if (parentLinks.get(0).p != null)
-            {
-                func.add(parentLinks.get(0).p);
-            } else
-            {
-                func.addAll(parentLinks.get(0).calculateSolutions().stream().map(x -> x.solution).collect(Collectors.toList()));
-            }
-            if (parentLinks.get(1).p != null)
-            {
-                arg.add(parentLinks.get(1).p);
-            } else
-            {
-                arg.addAll(parentLinks.get(1).calculateSolutions().stream().map(x -> x.solution).collect(Collectors.toList()));
-            }
-            for (Premise p : func)
-            {
-                for (Premise q : arg)
-                {
-                    try {
-                        p = prover.ensureLfgxDrtSemantic(p);
-                        q = prover.ensureLfgxDrtSemantic(q);
-                    } catch (Exception e) {
-                        throw new RuntimeException("Failed to prepare LFGxDRT semantics", e);
-                    }
-                    /* TODO this optimization only applies inside an SCC. To do this, we need to calculate solutions of histories that go into an SCC?
-                    Premise r = null;
-                    if (this.prover.getSettings().isParseSemantics())
-                    {
-                        if (SemanticExpression.nonScopingQuantifiers((SemanticExpression) p.getSemTerm(), (SemanticExpression) q.getSemTerm()))
-                        {
-                            if (parentLinks.get(0).mainIndex < parentLinks.get(1).mainIndex)
-                            {
-                                r = prover.combinePremises(p,q);
-                            }
-                        } else
-                        {
-                            r = prover.combinePremises(p,q);
-                        }
-                    } else {
-                        r = prover.combinePremises(p, q);
-                    }
-
-                     */
-                    prover.db.attemptedCombination++;
-                    Premise r = prover.combinePremises(p,q);
-                    SolutionObject so = new SolutionObject(r);
-                    if (r != null ) {
-                        if (r.getPremiseIDs().equals(this.indexSet)) {
-                            prover.db.combinations++;
-                            results.add(so);
-                        }
-                    }
-                }
-            }
-        }
-        return results;
+        return calculateSolutions(null, false);
     }
 
 

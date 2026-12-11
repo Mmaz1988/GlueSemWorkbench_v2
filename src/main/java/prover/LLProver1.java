@@ -233,8 +233,6 @@ public class LLProver1 extends LLProver {
         //TODO preparing the output should probably be moved out of the Prover classes
         if (getSettings().isExplainFail()) {
             analysis = new GraphAnalysis(goalCategory, scc, categoryGraph, categoryToPremiseMapping);
-            analysis.returnJSONGraph();
-            //analysis.displayGraph();
 
             if (getSolutions().isEmpty() && !finalPartialHistories.isEmpty())
             {

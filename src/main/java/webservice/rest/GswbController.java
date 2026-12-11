@@ -1547,7 +1547,7 @@ public class GswbController {
                 }
             }
         }
-        collectNodeNames(structure, nodeNames);
+        forEachFact(structure, "NAME", nodeNames::put);
         // A referent is named with the state that introduces it, as A: writes it (s4:x2):
         // sibling branches reuse names (I3).
         Map<String, String> plain = new HashMap<>(nodeNames);
@@ -1559,26 +1559,6 @@ public class GswbController {
         return nodeNames;
     }
 
-    private void collectNodeNames(Object value, LinkedHashMap<String, String> nodeNames) {
-        if (value instanceof Map<?, ?> map) {
-            if ("NAME".equals(String.valueOf(map.get("relationLabel")))) {
-                Object source = map.containsKey("fsNode") ? map.get("fsNode") : map.get("sourceNode");
-                Object target = map.containsKey("fsValue") ? map.get("fsValue") : map.get("targetNode");
-                if (source != null && target != null) {
-                    nodeNames.put(String.valueOf(source).trim(), String.valueOf(target).trim());
-                }
-            }
-            for (Object child : map.values()) {
-                collectNodeNames(child, nodeNames);
-            }
-        } else if (value instanceof Iterable<?> iterable) {
-            for (Object child : iterable) {
-                collectNodeNames(child, nodeNames);
-            }
-        }
-    }
-
-    /** The {@code relation} facts of a structure, source NAME -> target NAMEs in the order found. */
     /** Marks the node a rule makes a pronoun's antecedent when it may stay unbound
      *  ({@code #a POSSIBLE-ANT #u & #u UNBOUND true}): a node, as a value would overwrite the
      *  pronoun's other antecedents (LiGER attributes take one value), one per pronoun. */

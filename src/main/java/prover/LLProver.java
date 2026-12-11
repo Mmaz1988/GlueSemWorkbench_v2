@@ -106,13 +106,6 @@ public abstract class LLProver {
         return LfgxDrtSemanticRepresentation.fromGswb((glueSemantics.semantics.lambda.SemanticExpression) semanticRepresentation, sourceIndex).getDelegate();
     }
 
-    protected de.ukon.lfgxdrt.SemanticExpression asLfgAbstractionBody(glueSemantics.semantics.SemanticRepresentation semanticRepresentation) throws Exception {
-        if (semanticRepresentation instanceof LfgxDrtSemanticRepresentation wrapped) {
-            return wrapped.getDelegate();
-        }
-        return LfgxDrtSemanticRepresentation.fromGswb((glueSemantics.semantics.lambda.SemanticExpression) semanticRepresentation, semanticRepresentation.getSourceIndex()).getDelegate();
-    }
-
     protected de.ukon.lfgxdrt.lambda_elements.LambdaVariable toLfgVariable(SemAtom atom) {
         de.ukon.lfgxdrt.lambda_elements.LambdaVariable variable = new de.ukon.lfgxdrt.lambda_elements.LambdaVariable(atom.getName(), toLfgType(atom.getType()));
         variable.setSourceIndex(atom.getSourceIndex());
@@ -131,7 +124,7 @@ public abstract class LLProver {
 
     protected glueSemantics.semantics.SemanticRepresentation wrapLfgAbstractionBody(glueSemantics.semantics.SemanticRepresentation temp, SemAtom binder) throws ProverException {
         try {
-            de.ukon.lfgxdrt.SemanticExpression lfgTemp = asLfgAbstractionBody(temp);
+            de.ukon.lfgxdrt.SemanticExpression lfgTemp = asLfgExpression(temp);
             de.ukon.lfgxdrt.lambda_elements.LambdaFunction abstraction = new de.ukon.lfgxdrt.lambda_elements.LambdaFunction(toLfgVariable(binder), lfgTemp);
             return new LfgxDrtSemanticRepresentation(abstraction);
         } catch (Exception e) {

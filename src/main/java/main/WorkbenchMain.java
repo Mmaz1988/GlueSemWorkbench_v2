@@ -447,14 +447,6 @@ public class WorkbenchMain {
 
 
 
-    /*
-    public static void searchProof(List<LexicalEntry> lexicalEntries) throws VariableBindingException {
-
-        LLProver prover = new LLProver(settings);
-
-        searchProof(prover,lexicalEntries);
-    }
-    */
 
     public static void searchProof(Integer key, List<MeaningConstructor> lexicalEntries) throws VariableBindingException {
 
