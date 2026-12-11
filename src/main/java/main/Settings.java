@@ -54,7 +54,6 @@ public class Settings {
     private boolean glueOnly = false;
     private boolean parseSemantics = false;
     private boolean solutionOnly = false;
-    private boolean visualize = false;
     private boolean allowRelaxedGraph = true;
     private int proverType = HEPPLE;
 
@@ -168,13 +167,6 @@ public class Settings {
     public void setAllowRelaxedGraph(boolean allowRelaxedGraph) {
         this.allowRelaxedGraph = allowRelaxedGraph;
     }
-    public boolean isVisualize() {
-        return this.visualize;
-    }
-
-    public void setVisualize(boolean visualize) {this.visualize = visualize;
-    }
-
     public boolean isWebService() {
         return this.webService;
     }

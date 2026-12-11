@@ -194,9 +194,6 @@ public class WorkbenchMain {
                     naturalDeduction = true;
                     break;
                 }
-                case ("-vis"):
-                    settings.setVisualize(true);
-                    break;
                 case ("-web"):
                     settings.setWebService(true);
                     break;
@@ -537,12 +534,6 @@ public class WorkbenchMain {
                 LOGGER.info(String.format("Finished glue derivation of proof with id S%d.",key));
             }
 
-            if (settings.getProverType() == 1 && settings.isVisualize())
-            {
-                //visualization.getContentPane().add(((LLProver1) prover).analysis.displayGraph());
-                ((LLProver1) prover).analysis.displayGraph();
-            //    visualization.setVisible(true);
-            }
 
 
         } catch (ProverException e) {

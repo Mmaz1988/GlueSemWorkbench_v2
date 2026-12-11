@@ -231,13 +231,6 @@ public abstract class LLProver {
                 LOGGER.info(String.format("Finished glue derivation of proof with id S%d.",key));
             }
 
-            if (settings.getProverType() == 1 && settings.isVisualize())
-            {
-                //visualization.getContentPane().add(((LLProver1) prover).analysis.displayGraph());
-                ((LLProver1) this).analysis.displayGraph();
-                //    visualization.setVisible(true);
-            }
-
             return result;
 
 
