@@ -5,7 +5,6 @@ import glueSemantics.semantics.lambda.*;
 import glueSemantics.semantics.lambda.SemType.AtomicType;
 import main.Settings;
 import main.WorkbenchMain;
-import org.junit.jupiter.api.Test;
 import prover.LLProver1;
 import utilities.LexVariableHandler;
 import utilities.MyFormatter;
@@ -38,83 +37,8 @@ public class SemanticParser extends StringParser {
     SemanticParser.settings = settings;
     }
 
-    @Test
-    void testParseExpression() {
-
-        LOGGER.setUseParentHandlers(false);
-        StreamHandler handler = new StreamHandler(System.out, new MyFormatter());
-        //   handler.setFormatter(new MyFormatter());
-        handler.setLevel(Level.FINE);
-        LOGGER.addHandler(handler);
-
-        //  SemanticRepresentation s = parseExpression( "[/P_<e,t>.[/x_e.[/y_e.P(x)(y)]]]");
-        //   SemanticRepresentation p = parseExpression( "[/x_e.[/y_e.sleep(a(x,y),b(y,x))]]");
-        // SemanticRepresentation p = parseExpression( "[/x_e.[/y_e.sleep(a(x),b(y))]]");
-        //SemanticRepresentation p = parseExpression( "[/P_e.[/x_e.[/y_e.sleep(c(a(x),b(y),P(x),a(x,y)))]]]");
-        // SemanticRepresentation p = parseExpression( "[/P_e.[/Q_e.[/y_e.[P(y) & Q(y)]]]]");
-       // SemanticRepresentation p = parseExpression( "[/P_<e,t>.[/Q_<e,t>.Ex_v[P(x) -> Q(x))]]]");
-        // SemanticRepresentation p = parseExpression("[/R_<v,t>.[/x_e.[/y_e.Ee_v[R(e) & (agent(e,x) v theme(e,y))]]]]");
-        //   SemanticRepresentation p = parseExpression("[/M_<s,<s,t>>.[/P_<s,t>.[/s_s.Az_s[M(s)(z) -> P(z)]]]]");
-        //SemanticRepresentation p = parseExpression("[/P_t.[/Q_t.[P&Q]]]");
-        //     SemanticRepresentation p = parseExpression("{[/x_e.sleep(x)],[/y_e.snore(y)]}");
-        // SemanticRepresentation p = parseExpression("[/x_e.sleep(x,y,z)]");
-        //   SemanticRepresentation p = parseExpression("[/T_<s,<s,t>>.[/P_<s,t>.[/t_s.Et1_s[T(t)(t1) & P(t1)]]]]");
-        // SemanticRepresentation p = parseExpression("[/P_<v,t>.[/s_s.exemplify(s,Ee_v[P(e)])]]");
-        //  SemanticRepresentation p = parseExpression("[/x_e.[/y_e.lubić(x,y)]]");
-        // SemanticRepresentation p = parseExpression( "[/P_<e,t>.[/Q_<e,t>.Ex_v[P(x) -> Q(x))]]]");
-
-
-        List<String> testFormulas = new ArrayList<>();
-
-/*
-        testFormulas.add("[/P_<e,t>.[/x_e.[/y_e.P(x)(y)]]]");
-        testFormulas.add("[/x_e.[/y_e.sleep(a(x,y),b(y,x))]]");
-        testFormulas.add("[/x_e.[/y_e.sleep(a(x),b(y))]]");
-        testFormulas.add("[/P_e.[/x_e.[/y_e.sleep(c(a(x),b(y),P(x),a(x,y)))]]]");
-        testFormulas.add("[/P_e.[/Q_e.[/y_e.[P(y) & Q(y)]]]]");
-
-        testFormulas.add("[/R_<v,t>.[/x_e.[/y_e.Ee_v[R(e) & (agent(e,x) v theme(e,y))]]]]");
-        testFormulas.add("[/R_<v,t>.[/x_e.[/y_e.Ee_v[R(e) & agent(e,x) & theme(e,y)]]]]");
-        testFormulas.add("[/M_<s,<s,t>>.[/P_<s,t>.[/s_s.Az_s[M(s)(z) -> P(z)]]]]");
-        testFormulas.add("[/P_t.[/Q_t.[P&Q]]]");
-        testFormulas.add("{[/x_e.sleep(x)],[/y_e.snore(y)]}");
-        testFormulas.add("[/x_e.sleep(x,y,z)]");
-        testFormulas.add("[/T_<s,<s,t>>.[/P_<s,t>.[/t_s.Et1_s[T(t)(t1) & P(t1)]]]]");
-        testFormulas.add("[/P_<v,t>.[/s_s.exemplify(s,Ee_v[P(e)])]]");
-        testFormulas.add("[/x_e.[/y_e.lubić(x,y)]]");
-        testFormulas.add("[/P_t.[/Q_t.(P & Q)]]");
-        testFormulas.add("[/R_<v,t>.[Ez_v.R(z)]]");
-        testFormulas.add("[/R_<v,t>.[Ez_v.(R(z) & sleep(x))]] ");
-        testFormulas.add("[/P_t.[/Q_t.(P&Q)]]");
-        testFormulas.add("(/P_<e,t>.(/Q_<e,t>.Ex_v(P(x) -> Q(x)))))");
-        testFormulas.add("(/P_e.(/x_e.(/y_e.sleep(c(a(x),b(y),P(x),a(x,y))))))");
-        testFormulas.add("[/P_<<v,t>,t>.[/Q_<<v,t>,t>.[/Z_<v,t>.[P(Z)&Q(Z)]]]]");
-       testFormulas.add("John");
-       testFormulas.add("x_e");
-        testFormulas.add("love(John,and(Jean,Paul))");
-        testFormulas.add("{[/t_s.[/t2_s.before(t,t2)]], [/t_s.[/t2_s.overlap(t,t2)]]}");
-        testFormulas.add("[/x_e.[/V_<<v,t>,t>.[/f_<v,t>.[V(/e_v.[agent(e,x) & f(e)])]]]]");
-
- */
-        testFormulas.add("[/P_<e,t>.[/Q_<e,t>.Ex_v[P(x) -> Q(x))]]]");
-        testFormulas.add("[/x_e.[/V_<<v,t>,t>.[/f_<v,t>.V([/e_v.(agent(e,x) & f(e))])]]]");
-        testFormulas.add("(/x_e.(/V_<<v,t>,t>.(/f_<v,t>.(V((/e_v.(agent(e,x)&f(e))))))))");
-
-        Settings s = new Settings();
-        s.setSemanticOutputStyle(0);
-        LLProver1 prover = new LLProver1(new Settings());
-
-        for (String p : testFormulas)
-        {
-            SemanticRepresentation pp = parse(p);
-            getLOGGER().info("Input: " + p);
-            getLOGGER().info("Output: " + pp.toString());
-            resetParser();
-        }
-        System.out.println("Done");
-    }//Only call when settings initialized
-
-    public void testParseExpression2(String test) {
+    /** Parses one semantic expression and logs it (the CLI's {@code -test}). Only call once settings are initialised. */
+    public void printParse(String test) {
         LLProver1 prover = new LLProver1(new Settings());
         SemanticRepresentation p = parseExpression(test);
         getLOGGER().info("Input: " + test);

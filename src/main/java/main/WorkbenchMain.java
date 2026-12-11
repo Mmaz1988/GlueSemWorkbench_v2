@@ -166,7 +166,7 @@ public class WorkbenchMain {
 
                 case ("-test"): {
                     SemanticParser semParser = new SemanticParser();
-                    semParser.testParseExpression2(args[i + 1]);
+                    semParser.printParse(args[i + 1]);
                     System.exit(0);
                     break;
                 }
