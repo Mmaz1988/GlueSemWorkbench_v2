@@ -132,7 +132,7 @@ class ProverPinTest {
     }
 
     /** Cases: a line "== <label> <text>", then one braced MC set; '//' lines are comments. */
-    private static List<LevBasicShortTest.Case> cases(String resource) throws IOException {
+    static List<LevBasicShortTest.Case> cases(String resource) throws IOException {
         List<LevBasicShortTest.Case> out = new ArrayList<>();
         String label = null;
         String text = null;

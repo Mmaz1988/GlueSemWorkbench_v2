@@ -30,6 +30,9 @@ public class LLProver1 extends LLProver {
     private LinkedList<History> finalHistories = new LinkedList<>();
     private LinkedList<History> finalPartialHistories = new LinkedList<>();
     private StringBuilder proofBuilder;
+    /** Every combination of the last deduction, also those that led nowhere, which the graph
+     *  doesn't keep; recorded only for an explanation. */
+    private final List<History> combinations = new ArrayList<>();
     private HashSet<Integer> goalIDs = new HashSet<>();
     private boolean enforceInsitu = true;
     private IdentityHashMap<SolutionObject, Integer> solutionViolationCounts = new IdentityHashMap<>();
@@ -60,6 +63,7 @@ public class LLProver1 extends LLProver {
        // this.proofBuilder = new StringBuilder();
         this.finalHistories.clear();
          this.finalPartialHistories.clear();
+         this.combinations.clear();
          this.goalIDs.clear();
          this.getSolutions().clear();
          this.solutionViolationCounts.clear();
@@ -129,6 +133,8 @@ public class LLProver1 extends LLProver {
         proofBuilder.append(System.lineSeparator());
         proofBuilder.append(System.lineSeparator());
 
+        this.agenda = agenda;
+
         List<String> goalCategoryList = findAtomicGoal(agenda);
         String goalCategory = null;
         boolean goalCategoryFound = false;
@@ -155,8 +161,6 @@ public class LLProver1 extends LLProver {
 
             List<LLTerm> initialCategories = new ArrayList<>();
             HashMap<String, List<Premise>> category2premiseMapping = new HashMap<>();
-
-            this.agenda = agenda;
 
             for (Premise p : agenda) {
                 if (p.getPremiseIDs().size() == 1) {
@@ -194,6 +198,7 @@ public class LLProver1 extends LLProver {
                  this.enforceInsitu = false;
                  this.finalHistories.clear();
                  this.finalPartialHistories.clear();
+                 this.combinations.clear();
                  this.getSolutions().clear();
                  this.solutionViolationCounts.clear();
                  this.nonScopingModifiers = new HashSet<>();
@@ -284,6 +289,47 @@ public class LLProver1 extends LLProver {
         getSolutions().sort(Comparator
                 .comparingInt((SolutionObject so) -> solutionViolationCounts.getOrDefault(so, 0))
                 .thenComparingInt(so -> so.surfaceOrderViolations));
+    }
+
+    /**
+     * The derivations that use most premises first, skipping what overlaps one already taken, then
+     * the premises used by none of them. Needs an explanation to have been asked for (explainFail).
+     */
+    @Override
+    public List<Premise> uncombinedPremises() throws ProverException, VariableBindingException {
+        Set<Integer> given = agenda.stream().filter(premise -> !isHypothesis(premise))
+                .flatMap(premise -> premise.getPremiseIDs().stream()).collect(Collectors.toSet());
+        Map<History, Long> givenUsed = new IdentityHashMap<>();
+        combinations.forEach(history ->
+                givenUsed.put(history, history.indexSet.stream().filter(given::contains).count()));
+        List<History> histories = new ArrayList<>(combinations);
+        // One premise with a hypothesis is just that premise, written out.
+        histories.removeIf(history -> givenUsed.get(history) < 2);
+        histories.sort(Comparator.comparing((History history) -> givenUsed.get(history)).reversed());
+
+        List<Premise> uncombined = new ArrayList<>();
+        Set<Integer> used = new HashSet<>();
+        for (History history : histories) {
+            if (!Collections.disjoint(used, history.indexSet)) {
+                continue;
+            }
+            List<SolutionObject> derived = history.calculateSolutions();
+            if (!derived.isEmpty()) {
+                uncombined.add(derived.get(0).solution);
+                used.addAll(history.indexSet);
+            }
+        }
+        for (Premise premise : agenda) {
+            if (!isHypothesis(premise) && Collections.disjoint(used, premise.getPremiseIDs())) {
+                uncombined.add(premise);
+            }
+        }
+        return uncombined;
+    }
+
+    /** Whether the premise was compiled out of another one, rather than given. */
+    private static boolean isHypothesis(Premise premise) {
+        return premise.getGlueTerm().assumptions2.contains(premise);
     }
 
     /** The histories of one chart derivation in which no existential (indefinite, name, definite,
@@ -1336,6 +1382,9 @@ public class LLProver1 extends LLProver {
                         finalHistories.add(result);
                     }
                      */
+                    if (getSettings().isExplainFail()) {
+                        combinations.add(result);
+                    }
                     return result;
                 }
             }
@@ -1481,6 +1530,9 @@ public class LLProver1 extends LLProver {
             if (combined != null) {
                 combined.getGlueTerm().assumptions2.addAll(func.getGlueTerm().assumptions2);
                 combined.getGlueTerm().assumptions2.addAll(argumentClone.getGlueTerm().assumptions2);
+                // The derivation of this very meaning: a history can have several parent pairs.
+                combined.comb_a = functor;
+                combined.comb_b = argument;
             }
         }
 
