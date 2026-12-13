@@ -4,6 +4,8 @@ import glueSemantics.linearLogic.Premise;
 import glueSemantics.semantics.lambda.SemFunction;
 import glueSemantics.semantics.lambda.SemanticExpression;
 
+import webservice.rest.dtos.GswbProofNode;
+
 import java.util.*;
 
 
@@ -203,16 +205,39 @@ public class NaturalDeductionProof {
 		return find(node.subproof2,idd);
 		}
 	public static String getNaturalDeductionProof(Premise p, Integer setting) {
+		return naturalDeduction(p, setting).prettyPrint(setting);
+	}
 
+	/** The derivation of p with its hypotheses discharged by explicit introduction steps. Both
+	 *  provers record a derivation on the premises it combines (comb_a, comb_b). */
+	private static NaturalDeductionProof naturalDeduction(Premise p, Integer setting) {
 		NaturalDeductionProof algorithmStyle = createTree( p, setting );
-		
 		NaturalDeductionProof natural = new NaturalDeductionProof();
-		
 		natural.subproof1 = algorithmStyle;
-		
- 		while(NaturalDeductionProof.convert(algorithmStyle,natural,0, setting)) {};
-		return  natural.subproof1.prettyPrint(setting);
-		
+		while(NaturalDeductionProof.convert(algorithmStyle,natural,0, setting)) {};
+		return natural.subproof1;
+	}
+
+	/** The same proof as {@link #getNaturalDeductionProof}, as a tree for the views to lay out. */
+	public static GswbProofNode getProofTree(Premise p) {
+		return naturalDeduction(p, Settings.NDFULL).toProofNode();
+	}
+
+	private GswbProofNode toProofNode() {
+		GswbProofNode node = new GswbProofNode();
+		node.glue = this.linearLogicSide;
+		node.meaning = this.semanticSide;
+		node.shortMeaning = this.shortSemanticSide;
+		if (this.subproof1 == null && this.subproof2 == null) {
+			node.hypothesis = this.myId == -1 ? null : this.myId;
+			node.sourceIndex = this.sourceIndex;
+			return node;
+		}
+		node.rule = this.discharged == null ? "E" : "I";
+		node.hypothesis = this.discharged;
+		if (this.subproof1 != null) node.premises.add(this.subproof1.toProofNode());
+		if (this.subproof2 != null) node.premises.add(this.subproof2.toProofNode());
+		return node;
 	}
 	public PrintStructure getPrintStructure(Integer setting) {
 		String semanticRep = "";
@@ -279,7 +304,8 @@ public class NaturalDeductionProof {
 				{
 					myNewProof.semanticSide = "\\" + item.semanticSide + ".(" + node.semanticSide + ")";
 				}
-				//myNewProof.semanticSide = "";
+				myNewProof.shortSemanticSide = "\\" + item.shortSemanticSide + ".(" + node.shortSemanticSide + ")";
+				myNewProof.discharged = thisId;
 				myNewProof.linearLogicSide = item.linearLogicSide + " -o " + node.linearLogicSide;
 				myNewProof.linearLogicSide = myNewProof.linearLogicSide;
 				myNewProof.type = "I" + makeSubscript(Integer.toString(thisId));
@@ -311,6 +337,9 @@ public class NaturalDeductionProof {
 		} else if (setting == 2) {
 			myProof.semanticSide = "";
 		}
+
+		myProof.shortSemanticSide = NaturalDeductionProof.reduceSemanticSide(p);
+		myProof.sourceIndex = p.getSourceIndex();
 
 		myProof.linearLogicSide = InputOutputProcessor.translateBack(p.getGlueTerm().getReverseCompiledString()).replace("⊸", "-o");;
 		myProof.type="E";
@@ -364,6 +393,11 @@ public class NaturalDeductionProof {
 		
 	}
 	public String semanticSide;
+	/** The meaning as the reduced style prints it, whatever the style asked for. */
+	private String shortSemanticSide;
+	private Integer sourceIndex;
+	/** The hypothesis an introduction step discharges; null for any other node. */
+	private Integer discharged;
 
 	public static String reduceSemanticSide(Premise p)
 	{

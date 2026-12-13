@@ -56,6 +56,12 @@ public abstract class LLProver {
 
     public abstract void  deduce(Sequent seq) throws ProverException, VariableBindingException;
 
+    /**
+     * After a deduction without a reading: the largest derivations that could not be combined any
+     * further, which together use every premise. The settings must ask for an explanation.
+     */
+    public abstract List<Premise> uncombinedPremises() throws ProverException, VariableBindingException;
+
     public abstract Premise combinePremises(Premise functor, Premise argument) throws VariableBindingException, ProverException;
     public LinkedList<SolutionObject> getSolutions() {
         return solutions;

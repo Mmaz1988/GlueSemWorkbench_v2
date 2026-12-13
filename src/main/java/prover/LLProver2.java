@@ -543,6 +543,11 @@ public class LLProver2 extends LLProver{
 
     }
 
+    @Override
+    public List<Premise> uncombinedPremises() {
+        return main.failExplainer.uncombinedPremises(getNonAtomicChart(), getAtomicChart());
+    }
+
     /** The base class's entry point (used by the category graph, not by Hepple's own deduce). */
     @Override
     public Premise combinePremises(Premise functor, Premise argument) throws VariableBindingException, ProverException {
@@ -690,6 +695,8 @@ public class LLProver2 extends LLProver{
                 compiledGlue.getLhs().getOrderedDischarges().put(assumption.getPremiseIDs().stream().findAny().get(),assumption);
 
                 Premise compiledPremise = new Premise(p.getPremiseIDs(), p.getSemTerm(), compiledGlue);
+                compiledPremise.setSourceIndex(p.getSourceIndex());
+                assumption.setSourceIndex(p.getSourceIndex());
 
 
                 assumption.getGlueTerm().assumptions2.add(assumption);
@@ -731,6 +738,7 @@ public class LLProver2 extends LLProver{
                 //Case for uncompiled quantifiers
                 LLTerm temp = ((LLQuantEx) p.getGlueTerm()).getScope();
                 Premise tempPremise = new Premise(p.getPremiseIDs(), p.getSemTerm(), temp);
+                tempPremise.setSourceIndex(p.getSourceIndex());
                 LinkedList<Premise> tempList = convert(tempPremise);
                 return tempList;
             }

@@ -382,6 +382,25 @@ public class failExplainer {
 		return explanationString.toString();
 	}
 
+	/** The premises explain() lists: the largest ones that could not be combined any further. */
+	public static List<Premise> uncombinedPremises(HashMap nonAtomicChart, HashMap atomicChart) {
+		List<Premise> premises = new ArrayList<Premise>();
+		List<int[]> nums = new ArrayList<int[]>();
+		for (HashMap chart : List.of(nonAtomicChart, atomicChart)) {
+			for (Object list : chart.values()) {
+				for (Object premise : (List) list) {
+					premises.add((Premise) premise);
+					nums.add(((Premise) premise).getNumbersOfThisObject());
+				}
+			}
+		}
+		List<Premise> uncombined = new ArrayList<Premise>();
+		for (Integer index : findAnExplanation(nums)) {
+			uncombined.add(premises.get(index));
+		}
+		return uncombined;
+	}
+
 	public static String explain(HashMap nonAtomicChart, HashMap atomicChart, boolean naturalDeduction) {
 		
 		List<String> str = new LinkedList<String>();

@@ -32,6 +32,7 @@ import prover.*;
 import utilities.LexVariableHandler;
 import utilities.PrintDRT;
 import webservice.rest.dtos.*;
+import glueSemantics.linearLogic.Premise;
 
 import java.util.*;
 import java.util.logging.Logger;
@@ -1105,8 +1106,7 @@ public class GswbController {
 
         LOGGER.fine("Running prover...");
 
-        boolean explain = includeDerivation && ctx.settings.isExplainFail();
-        ProofRun run = runProofsOverLexicalEntries(mcs, prover, sb, batchMode, origins, stageGraphs, explain);
+        ProofRun run = runProofsOverLexicalEntries(mcs, prover, sb, batchMode, origins, stageGraphs, includeDerivation);
 
         LexicalEntries filteredMcs = filterLexicalEntriesByKeySet(mcs, run.mcSetWithSolution);
         List<McDiscriminant> finalMcDiscriminants = filteredMcs.calculateDiscriminants();
@@ -1123,7 +1123,7 @@ public class GswbController {
 
         List<GswbSolution> outputSolutions = toOutputSolutions(formatted.solutionIndexToObject, ctx.displayLfgxDrt);
 
-        List<GswbDerivation> derivations = explain ? toOutputDerivations(run, origins) : null;
+        List<GswbDerivation> derivations = includeDerivation ? toOutputDerivations(run, origins) : null;
 
         List<GswbDiscriminant> outputDiscriminants =
                 toOutputDiscriminants(formatted.finalScopeDiscriminants, finalMcDiscriminants, origins);
@@ -1192,11 +1192,31 @@ public class GswbController {
     /**
      * How one set was proved, taken right after its proof: Lev's graph analysis and Hepple's
      * charts are rebuilt for every set, so read after the loop they describe the last set only.
-     * Hepple's proofs are kept per reading until the readings have their ids.
+     * Proofs are kept per reading until the readings have their ids.
      */
     private static GswbDerivation derivationOf(LLProver prover, List<SolutionObject> solutions,
-                                               IdentityHashMap<SolutionObject, String> naturalDeductionProofs) {
+                                               IdentityHashMap<SolutionObject, String> naturalDeductionProofs,
+                                               IdentityHashMap<SolutionObject, GswbProofNode> proofTrees) {
         GswbDerivation derivation = new GswbDerivation();
+        for (SolutionObject solution : solutions) {
+            try {
+                proofTrees.put(solution, NaturalDeductionProof.getProofTree(solution.solution));
+            } catch (Exception e) {
+                LOGGER.log(java.util.logging.Level.WARNING, "A reading's proof could not be built", e);
+            }
+        }
+        if (!prover.getSettings().isExplainFail()) {
+            return derivation;
+        }
+        if (solutions.isEmpty()) {
+            try {
+                for (Premise premise : prover.uncombinedPremises()) {
+                    derivation.partialProofTrees.add(NaturalDeductionProof.getProofTree(premise));
+                }
+            } catch (Exception e) {
+                LOGGER.log(java.util.logging.Level.WARNING, "A set's partial proofs could not be built", e);
+            }
+        }
         if (prover instanceof LLProver1 lev) {
             derivation.graph = lev.analysis == null ? null : lev.analysis.returnJSONGraph();
             return derivation;
@@ -1243,6 +1263,10 @@ public class GswbController {
                 if (proof != null) {
                     derivation.proofs.put(solution.solutionId, proof);
                 }
+                GswbProofNode tree = run.proofTrees.get(solution);
+                if (tree != null) {
+                    derivation.proofTrees.put(solution.solutionId, tree);
+                }
             }
             derivations.add(derivation);
         }
@@ -1255,9 +1279,10 @@ public class GswbController {
         private final int noOfMCs;
         private final int countSolutions;
         private final String log;
-        /** Only when an explanation was asked for: by set, and Hepple's proofs by reading. */
+        /** Only when derivations are sent: by set, and the proofs by reading. */
         private final LinkedHashMap<Integer, GswbDerivation> derivations;
         private final IdentityHashMap<SolutionObject, String> naturalDeductionProofs;
+        private final IdentityHashMap<SolutionObject, GswbProofNode> proofTrees;
         /** Why sets have no readings when the prover said so (refused or failed), distinct. */
         private final LinkedHashSet<String> setFailures;
 
@@ -1269,11 +1294,13 @@ public class GswbController {
                 String log,
                 LinkedHashMap<Integer, GswbDerivation> derivations,
                 IdentityHashMap<SolutionObject, String> naturalDeductionProofs,
+                IdentityHashMap<SolutionObject, GswbProofNode> proofTrees,
                 LinkedHashSet<String> setFailures
         ) {
             this.setFailures = setFailures;
             this.derivations = derivations;
             this.naturalDeductionProofs = naturalDeductionProofs;
+            this.proofTrees = proofTrees;
             this.allSolutions = allSolutions;
             this.mcSetWithSolution = mcSetWithSolution;
             this.noOfMCs = noOfMCs;
@@ -1289,11 +1316,12 @@ public class GswbController {
             boolean batchMode,
             Map<Integer, GswbProofInput> origins,
             Map<Integer, Graph<String, DefaultEdge>> stageGraphs,
-            boolean explain
+            boolean includeDerivation
     ) {
         int noOfMCs = 0;
         LinkedHashMap<Integer, GswbDerivation> derivations = new LinkedHashMap<>();
         IdentityHashMap<SolutionObject, String> naturalDeductionProofs = new IdentityHashMap<>();
+        IdentityHashMap<SolutionObject, GswbProofNode> proofTrees = new IdentityHashMap<>();
         LinkedHashSet<String> setFailures = new LinkedHashSet<>();
         int countSolutions = 0;
 
@@ -1321,8 +1349,8 @@ public class GswbController {
                 }
                 List<SolutionObject> solutions = prover.searchProof(key, mcs);
                 allSolutions.put(key, solutions);
-                if (explain) {
-                    derivations.put(key, derivationOf(prover, solutions, naturalDeductionProofs));
+                if (includeDerivation) {
+                    derivations.put(key, derivationOf(prover, solutions, naturalDeductionProofs, proofTrees));
                 }
 
                 if (!solutions.isEmpty()) {
@@ -1343,7 +1371,7 @@ public class GswbController {
                 // The set has no readings, and why is known: no stack trace.
                 LOGGER.warning("MC set " + key + " refused: " + e.getMessage());
                 setFailures.add(e.getMessage());
-                if (explain) {
+                if (includeDerivation) {
                     GswbDerivation refused = new GswbDerivation();
                     refused.explanation = e.getMessage();
                     derivations.put(key, refused);
@@ -1357,7 +1385,7 @@ public class GswbController {
                 LOGGER.log(java.util.logging.Level.WARNING, "MC set " + key + ": the prover failed", e);
                 String failure = "The prover failed: " + oneLine(e);
                 setFailures.add(failure);
-                if (explain) {
+                if (includeDerivation) {
                     GswbDerivation failed = new GswbDerivation();
                     failed.explanation = failure;
                     derivations.put(key, failed);
@@ -1367,7 +1395,7 @@ public class GswbController {
             }
         }
         return new ProofRun(orderMcSetsByViolations(allSolutions, origins), mcSetWithSolution, noOfMCs,
-                countSolutions, log, derivations, naturalDeductionProofs, setFailures);
+                countSolutions, log, derivations, naturalDeductionProofs, proofTrees, setFailures);
     }
 
     /** The prover orders readings within one MC set; this orders a sentence's MC sets among

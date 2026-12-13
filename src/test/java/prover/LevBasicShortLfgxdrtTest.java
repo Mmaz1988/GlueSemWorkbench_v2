@@ -49,7 +49,9 @@ class LevBasicShortLfgxdrtTest {
 
     private static final String REFERENCE = "/lev/reference-llprover1-lfgxdrt.txt";
     private static final Path REFERENCE_SOURCE = Path.of("src/test/resources" + REFERENCE);
-    private static final Set<String> LEFT_OUT = Set.of("svg", "log", "elapsedMs");
+    private static final Set<String> LEFT_OUT = Set.of("svg", "log", "elapsedMs",
+            // The proofs, sent since 2026-12-12; ProofTreeTest covers them.
+            "derivations");
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 

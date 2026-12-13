@@ -6,9 +6,12 @@ import utilities.LexVariableHandler;
 import webservice.rest.dtos.GswbDerivation;
 import webservice.rest.dtos.GswbOutput;
 import webservice.rest.dtos.GswbPreferences;
+import webservice.rest.dtos.GswbProofNode;
 import webservice.rest.dtos.GswbRequest;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -91,9 +94,44 @@ class DerivationsTest {
         assertEquals(List.of(output.solutions.get(0).id), proved(output).solutionIds);
     }
 
+    /** The proofs are always sent, so a view can show them without another deduction. */
     @Test
-    void noExplanationNoDerivations() throws Exception {
-        assertNull(deduce(Settings.HEPPLE, false, Settings.NDFULL).derivations);
-        assertNull(deduce(Settings.LEV, false, Settings.NDFULL).derivations);
+    void withoutAnExplanationOnlyTheReadingsProofsAreSent() throws Exception {
+        for (int prover : new int[]{Settings.HEPPLE, Settings.LEV}) {
+            GswbOutput output = deduce(prover, false, Settings.NDFULL);
+            GswbDerivation proved = proved(output);
+            assertEquals(Set.of(output.solutions.get(0).id), proved.proofTrees.keySet());
+            assertNull(proved.graph);
+            assertTrue(proved.proofs.isEmpty());
+            GswbDerivation failed = failed(output);
+            assertTrue(failed.partialProofTrees.isEmpty());
+            assertNull(failed.graph);
+            assertNull(failed.explanation);
+        }
+    }
+
+    @Test
+    void aProofTreeHasTheRuleThePremisesAndBothMeanings() throws Exception {
+        for (int prover : new int[]{Settings.HEPPLE, Settings.LEV}) {
+            GswbProofNode root = proved(deduce(prover, true, Settings.NOSEM)).proofTrees.values().iterator().next();
+            assertEquals("E", root.rule);
+            assertNull(root.hypothesis);
+            assertEquals(2, root.premises.size());
+            // Meanings whatever the style of the text.
+            assertTrue(root.meaning.contains("dog"), root.meaning);
+            assertTrue(root.premises.get(0).meaning.contains("dog"));
+            assertNull(root.premises.get(0).rule);
+            assertNotNull(root.premises.get(0).shortMeaning);
+        }
+    }
+
+    @Test
+    void aSetWithoutAReadingListsWhatCouldNotBeCombined() throws Exception {
+        for (int prover : new int[]{Settings.HEPPLE, Settings.LEV}) {
+            GswbDerivation failed = failed(deduce(prover, true, Settings.NDFULL));
+            assertTrue(failed.proofTrees.isEmpty());
+            assertEquals(Set.of("cat", "tom"), failed.partialProofTrees.stream()
+                    .map(tree -> tree.meaning).collect(Collectors.toSet()));
+        }
     }
 }
