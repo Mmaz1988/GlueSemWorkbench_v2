@@ -1,6 +1,7 @@
 package webservice.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import webservice.rest.dtos.GswbBatchOutput;
 
@@ -19,23 +20,30 @@ import java.util.logging.Logger;
 public class GswbRedisSessionService {
 
     private static final String DEFAULT_SESSION_KEY = "last_session";
+    private static final String DEFAULT_API_URL = "http://localhost:8083";
     private static final Logger LOGGER = Logger.getLogger(GswbRedisSessionService.class.getName());
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
     private final String apiBaseUrl;
 
+    @Autowired
     public GswbRedisSessionService(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-        String configuredBaseUrl = System.getenv().getOrDefault("REDIS_API_URL", "http://localhost:8083");
-        this.apiBaseUrl = configuredBaseUrl.isBlank() ? "http://localhost:8083" : configuredBaseUrl;
+        this(objectMapper, System.getenv().getOrDefault("REDIS_API_URL", DEFAULT_API_URL));
     }
 
-    /** Sessions whose last snapshot could not be stored. A batch saves after every item, so an
-     *  unreachable store warned once per item; now once per batch, the rest at DEBUG. */
+    GswbRedisSessionService(ObjectMapper objectMapper, String apiBaseUrl) {
+        this.objectMapper = objectMapper;
+        // HTTP/1.1: by default the client offers an h2c upgrade on plain http, and uvicorn (the
+        // storage API) then reads a PUT as having no body (422 "Field required").
+        this.httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        this.apiBaseUrl = apiBaseUrl.isBlank() ? DEFAULT_API_URL : apiBaseUrl;
+    }
+
+    /** Sessions whose last snapshot could not be stored. A batch saves its progress
+     *  repeatedly, so an unreachable store is warned about once per batch, the rest at DEBUG. */
     private final java.util.Set<String> failingSessions = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public void saveBatchOutput(String sessionKey, GswbBatchOutput output) {

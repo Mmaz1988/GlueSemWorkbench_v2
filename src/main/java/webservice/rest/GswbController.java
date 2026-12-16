@@ -45,6 +45,9 @@ public class GswbController {
     @Autowired
     private GswbRedisSessionService gswbRedisSessionService;
     private final static Logger LOGGER = Logger.getLogger(GswbController.class.getName());
+    /** How often a batch stores its progress, which the client polls every 15 s. Each save sends
+     *  everything composed so far: after every item, the 361-sentence bank sent 1.2 GB. */
+    private final static long PROGRESS_SAVE_INTERVAL_MS = 5000;
     private final RestTemplate restTemplate = new RestTemplate();
     {
         // Carry this request's id to LiGER, so its log lines for the call share our tag.
@@ -78,6 +81,7 @@ public class GswbController {
         List<String> ids = sortedBatchKeys(request.items.keySet());
         long started = System.currentTimeMillis();
         int solutions = 0;
+        long lastSaved = started;
         LOGGER.info("Batch of " + ids.size() + " item(s), session " + sessionKey);
 
         for (String id : ids) {
@@ -99,7 +103,10 @@ public class GswbController {
             reportBuilder.append(String.format("%s\t\t%s\t\t\t%s", id, run.noOfMCs, run.countSolutions));
             reportBuilder.append(System.lineSeparator());
 
-            gswbRedisSessionService.saveBatchOutput(sessionKey, new GswbBatchOutput(new HashMap<>(analyses), reportBuilder.toString()));
+            if (System.currentTimeMillis() - lastSaved >= PROGRESS_SAVE_INTERVAL_MS) {
+                gswbRedisSessionService.saveBatchOutput(sessionKey, new GswbBatchOutput(new HashMap<>(analyses), reportBuilder.toString()));
+                lastSaved = System.currentTimeMillis();
+            }
           }
         }
 
