@@ -18,7 +18,7 @@ public final class ServiceInfo {
     }
 
     /** The commit the jar was built from; "development" when run from classes (IntelliJ, tests),
-     *  where the last Maven build's git.properties would name an old one. */
+     *  where the last Maven build's gswb-git.properties would name an old one. */
     public static String version() {
         return VERSION;
     }
@@ -28,7 +28,7 @@ public final class ServiceInfo {
             return "development";
         }
         Properties git = new Properties();
-        try (InputStream in = ServiceInfo.class.getResourceAsStream("/git.properties")) {
+        try (InputStream in = ServiceInfo.class.getResourceAsStream("/gswb-git.properties")) {
             if (in == null) {
                 return "unknown";
             }
