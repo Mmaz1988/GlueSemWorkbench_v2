@@ -1,5 +1,6 @@
 package webservice.rest;
 
+import webservice.ServiceInfo;
 import Discriminants.ScopeDiscriminant;
 import de.ukon.lfgxdrt.SemanticExpression;
 import de.ukon.lfgxdrt.DrsParser;
@@ -62,6 +63,19 @@ public class GswbController {
     private final String ligerApiUrl = System.getenv().getOrDefault("LIGER_API_URL", "http://localhost:8080");
 
     public GswbController(){}
+
+    /** That GSWB is up, its version, and whether SWI-Prolog is there; Prolog is not started. */
+    @CrossOrigin
+    @GetMapping(value = "/health", produces = "application/json")
+    public GswbHealth health() {
+        boolean prolog = ServiceInfo.onPath("swipl");
+        GswbHealth health = new GswbHealth();
+        health.status = prolog ? "ok" : "incomplete";
+        health.version = ServiceInfo.version();
+        health.needs = Map.of("swipl", prolog);
+        health.message = prolog ? null : "SWI-Prolog (swipl) was not found: no Prolog DRT output.";
+        return health;
+    }
 
     @CrossOrigin
     @PostMapping(value = "/gswb_batch_proof", produces = "application/json", consumes = "application/json")
